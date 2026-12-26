@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { RefreshCw, FileText, Database, Layers } from 'lucide-react';
-import SystemHealth from '@/components/system-health';
+import SystemHealth from '@/components/analytics/system-health';
 import type { Document } from '@/types/rag';
 
 export default function DashboardPage() {

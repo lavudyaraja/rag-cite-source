@@ -1,5 +1,5 @@
 import { api, errorText } from './api-client';
-import { authRequest, enterApp } from './auth-client';
+import { authRequest, enterApp } from '@/lib/auth/auth-client';
 
 /**
  * Opens a chat about the sample PDF, signing in as a guest if needed.

@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 import BrandMark from './brand-mark';
 import UserProfile from './user-profile';
-import type { User } from '@/lib/auth';
+import type { User } from '@/lib/auth/auth';
 
 const GROUPS = [
   {

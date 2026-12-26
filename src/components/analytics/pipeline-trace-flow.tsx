@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { EmptyState } from '../page-frame';
+import { EmptyState } from '@/components/layout/page-frame';
 import type { RagTrace, RetrievedChunk } from '@/types/rag';
 
 type NodeId = 'question' | 'embed' | 'vector' | 'keyword' | 'fusion' | 'prompt' | 'answer';

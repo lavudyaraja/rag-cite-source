@@ -1,4 +1,4 @@
-import GuestButton from '@/components/guest-button';
+import GuestButton from '@/components/common/guest-button';
 import { LightLines } from '@/components/ui/light-lines';
 import { invertedLink } from './links';
 

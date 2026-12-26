@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { LogOut, Settings } from 'lucide-react';
-import { authRequest, enterApp } from '@/lib/auth-client';
-import type { User } from '@/lib/auth';
+import { authRequest, enterApp } from '@/lib/auth/auth-client';
+import type { User } from '@/lib/auth/auth';
 
 export default function UserProfile({ user }: { user: User }) {
   const [error, setError] = useState<string | null>(null);

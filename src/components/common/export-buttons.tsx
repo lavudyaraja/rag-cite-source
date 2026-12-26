@@ -1,8 +1,8 @@
 'use client';
 
 import { Download } from 'lucide-react';
-import { exportPdf, exportWord, type ExportBlock } from '@/lib/export';
-import { plainButton } from './page-frame';
+import { exportPdf, exportWord, type ExportBlock } from '@/lib/client/export';
+import { plainButton } from '@/components/layout/page-frame';
 
 export default function ExportButtons({ title, blocks }: { title: string; blocks: () => ExportBlock[] }) {
   return (

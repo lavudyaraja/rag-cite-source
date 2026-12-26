@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { loadLastTrace, loadLastAnswer } from '@/lib/trace-store';
+import { loadLastTrace, loadLastAnswer } from '@/lib/client/trace-store';
 import type { RagTrace } from '@/types/rag';
 
 export function useRagTrace() {

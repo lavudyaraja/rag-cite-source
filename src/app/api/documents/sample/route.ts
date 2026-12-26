@@ -1,9 +1,9 @@
 import fs from 'fs/promises';
 import path from 'path';
 import { NextResponse } from 'next/server';
-import { getCurrentUser, unauthorized } from '@/lib/auth';
-import { IndexingError, indexDocument } from '@/lib/index-document';
-import { SAMPLE } from '@/lib/sample-document';
+import { getCurrentUser, unauthorized } from '@/lib/auth/auth';
+import { IndexingError, indexDocument } from '@/lib/documents/index-document';
+import { SAMPLE } from '@/lib/documents/sample-document';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;

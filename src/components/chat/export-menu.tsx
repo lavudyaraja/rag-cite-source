@@ -1,7 +1,7 @@
 'use client';
 
 import { Download } from 'lucide-react';
-import { chatToBlocks, exportPdf, exportWord } from '@/lib/export';
+import { chatToBlocks, exportPdf, exportWord } from '@/lib/client/export';
 import type { ChatMessage } from '@/types/rag';
 
 export default function ExportMenu({ title, messages, className }: { title: string; messages: ChatMessage[]; className: string }) {

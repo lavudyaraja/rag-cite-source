@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { authRequest, enterApp } from '@/lib/auth-client';
-import { openSample } from '@/lib/open-sample';
+import { authRequest, enterApp } from '@/lib/auth/auth-client';
+import { openSample } from '@/lib/client/open-sample';
 
 interface GuestButtonProps {
   className: string;

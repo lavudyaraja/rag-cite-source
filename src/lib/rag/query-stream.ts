@@ -26,7 +26,7 @@ export const SSE_HEADERS = {
   Connection: 'keep-alive',
 } as const;
 
-import { formatUserFacingError } from './gemini-errors';
+import { formatUserFacingError } from '@/lib/ai/gemini-errors';
 
 export function createErrorSSEStream(err: unknown, trace: Record<string, unknown>): Response {
   const text = formatUserFacingError(err);

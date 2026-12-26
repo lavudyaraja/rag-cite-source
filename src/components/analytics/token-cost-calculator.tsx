@@ -3,7 +3,7 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
 import { Coins, Zap, ArrowUpRight, ArrowDownRight } from 'lucide-react';
-import { formatCost } from '@/lib/token-cost';
+import { formatCost } from '@/lib/ai/token-cost';
 import type { RagTrace } from '@/types/rag';
 
 interface TokenCostCalculatorProps {

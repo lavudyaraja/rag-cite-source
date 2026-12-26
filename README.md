@@ -2,201 +2,182 @@
 
 Ask questions about your documents and check every answer against the page it came from.
 
-CiteLens is a Retrieval-Augmented Generation (RAG) app built with **Next.js 16**, **Neon PostgreSQL (pgvector)** and **Gemini**. The product name lives in `src/lib/brand.ts`.
+CiteLens is a full-stack Retrieval-Augmented Generation (RAG) app built with **Next.js 16**, **Neon Postgres with pgvector**, and **Gemini**. Upload a file, ask in English, Telugu or Hindi, and click any citation to see the sentence behind it.
 
----
+**Live demo:** [rag-cite-source.vercel.app](https://rag-cite-source.vercel.app)
+
+![A chat answer with its cited sentence highlighted in the document](docs/images/chat.jpg)
+
+## Contents
+
+- [Features](#features)
+- [How it works](#how-it-works)
+- [Tech stack](#tech-stack)
+- [Getting started](#getting-started)
+- [Project structure](#project-structure)
+- [API](#api)
+- [Deploying to Vercel](#deploying-to-vercel)
+- [Known limits](#known-limits)
 
 ## Features
 
-### Workspace
-- Email and password accounts with server-side sessions, plus guest workspaces that are deleted after 7 days
-- Private documents, chats, collections and bookmarks for each user
-- Upload by drag and drop: **PDF, DOCX, TXT, Markdown, CSV, JSON**
-- Chat with streaming answers, suggested questions, follow-ups and saved history
-- Click a citation to open its page with the closest matching sentence highlighted
-- Export chats and results to Word, PDF or CSV
+**Chat with sources**
+- Streaming answers with a clickable citation for each claim
+- Citations open the page and highlight the closest matching sentence
+- Suggested questions, follow-ups, saved history and bookmarks
+- Export to Word or PDF
 
-### AI tools
-- Summarizer, document comparison, mind maps and data extraction
+**AI tools**
+- Summarizer and document comparison
 - Study mode: flashcards, quizzes and exam notes
-- Results in English, Telugu or Hindi, each with page references
+- Mind maps
+- Data extraction, with CSV download
 
-### Retrieval
-- 768-dimension **Gemini** embeddings with exact cosine ranking over the user's own chunks
-- PostgreSQL full-text search (GIN index)
-- **Reciprocal Rank Fusion (RRF)** of both rankings
-- Parent-child chunks: search on small chunks, answer from the full section
-- Optional LLM query expansion
+**Workspace**
+- Email and password accounts, or a guest workspace that lasts 7 days
+- Documents, chats, collections and bookmarks are private to each user
+- PDF, DOCX, TXT, Markdown, CSV and JSON, by drag and drop
 
-### Developer tools
-- Pipeline graph, latency breakdown, rank fusion heatmap
-- LLM-judged answer scoring, token and cost estimate, retrieval dry run
+**Developer tools**
+- Pipeline graph for the last question, with the data behind each step
+- Latency, rank fusion, token cost, LLM-judged answer scores, and a retrieval dry run
 
----
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph Upload
+    F[File] --> P[Parse<br/>text, tables, images] --> C[Chunk<br/>parent and child] --> E[Embed<br/>768 dimensions]
+  end
+  E --> DB[(Neon Postgres<br/>pgvector + full text)]
+  subgraph Ask
+    Q[Question] --> QE[Embed] --> V[Vector search]
+    Q --> K[Keyword search]
+    V --> R[Rank fusion<br/>RRF, top 5]
+    K --> R
+    R --> G[Gemini] --> A[Cited answer]
+  end
+  DB --> V
+  DB --> K
+```
+
+1. **Parse.** Text is read page by page. Repeated headers and footers are separated, tables become Markdown, and Gemini describes images.
+2. **Chunk.** Text splits at headings and paragraphs. Search runs on small chunks, and the answer is written from their full sections.
+3. **Embed.** `gemini-embedding-2` turns each chunk into 768 numbers.
+4. **Retrieve.** Cosine ranking and Postgres full-text search run in parallel over files the user may read. Reciprocal Rank Fusion scores each chunk `1 / (60 + rank)` in both lists.
+5. **Answer.** Gemini writes from the top 5 chunks only and cites each one. If a model is unavailable, the next takes over.
 
 ## Tech stack
 
 | Layer | Technology |
-|--------|------------|
-| Framework | Next.js 16 (App Router), React 19 |
-| UI | Tailwind CSS 4, shadcn/ui, Motion, Recharts; effects from Aceternity UI and Vengeance UI |
-| Database | Neon Serverless PostgreSQL + pgvector |
+|---|---|
+| Framework | Next.js 16 (App Router), React 19, TypeScript |
+| UI | Tailwind CSS 4, shadcn/ui, Motion, Recharts, with effects from Aceternity UI and Vengeance UI |
+| Database | Neon Postgres, pgvector |
 | Embeddings | `gemini-embedding-2` |
-| Chat | `gemini-3.5-flash-lite`, then `gemini-3.1-flash-lite`, then NVIDIA if a key is set |
+| Chat models | `gemini-3.5-flash-lite`, then `gemini-3.1-flash-lite`, then NVIDIA if a key is set |
+| Sign-in | Server-side sessions in an httpOnly cookie, bcrypt password hashes |
 | Parsing | unpdf, pdf-parse, mammoth |
 
----
+## Getting started
 
-## Prerequisites
-
-- **Node.js** 20+
-- **Neon** PostgreSQL database with `pgvector` extension
-- **Gemini API key** ([Google AI Studio](https://aistudio.google.com/))
-- *(Optional)* **NVIDIA API key** for a second chat provider ([NVIDIA Build](https://build.nvidia.com/))
-
----
-
-## Environment variables
-
-Copy `.env.example` to `.env.local` and fill in values:
+You need Node.js 20.9 or later, a [Neon](https://neon.tech) database and a [Gemini API key](https://aistudio.google.com/).
 
 ```bash
-cp .env.example .env.local
-```
-
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `DATABASE_URL` | Yes | Neon PostgreSQL connection string |
-| `GEMINI_API_KEY` | Yes* | Google Gemini API key |
-| `NVIDIA_API_KEY` | No | NVIDIA API key (chat fallback) |
-| `NVIDIA_CHAT_MODEL` | No | Default: `qwen/qwen4-35b-a3b` |
-| `NVIDIA_API_URL` | No | Default: `https://integrate.api.nvidia.com/v1/chat/completions` |
-| `GEMINI_CHAT_MODEL` | No | Default: `gemini-3.5-flash-lite` |
-| `ENABLE_QUERY_EXPANSION` | No | Set `true` to enable LLM query expansion (uses extra API calls) |
-
-\* Embeddings require Gemini. Chat can fall back to NVIDIA if Gemini quota is exceeded.
-
-**Never commit `.env.local` or API keys to Git.**
-
----
-
-## Local development
-
-```bash
-# Install dependencies
+git clone https://github.com/lavudyaraja/rag-cite-source.git
+cd rag-cite-source
 npm install
-
-# Run development server
+cp .env.example .env.local   # then fill in the values below
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [localhost:3000](http://localhost:3000). Tables are created on first use, so there is no migration step.
 
-### Build for production
+| Variable | Required | Purpose |
+|---|---|---|
+| `DATABASE_URL` | Yes | Neon connection string |
+| `GEMINI_API_KEY` | Yes | Embeddings and answers |
+| `GEMINI_CHAT_MODEL` | No | Overrides the first chat model |
+| `ENABLE_QUERY_EXPANSION` | No | `true` adds three rephrasings to each search, at the cost of an extra model call |
+| `NVIDIA_API_KEY` | No | Last-resort chat provider |
+| `NVIDIA_CHAT_MODEL`, `NVIDIA_API_URL` | No | Override the NVIDIA defaults |
 
-```bash
-npm run build
-npm start
-```
-
----
-
-## Database setup
-
-Tables are created and upgraded automatically on first use. See `src/lib/db-schema.ts`.
-
-Ensure your Neon project has the **pgvector** extension:
-
-```sql
-CREATE EXTENSION IF NOT EXISTS vector;
-```
-
----
+| Command | What it does |
+|---|---|
+| `npm run dev` | Development server |
+| `npm run build` | Production build, including a type check |
+| `npm start` | Serves the production build |
+| `npm run lint` | ESLint |
 
 ## Project structure
 
 ```
-rag-cite-source/
-├── src/
-│   ├── app/
-│   │   ├── api/          # REST + SSE routes (query, upload, documents, chat)
-│   │   ├── auth/         # Sign in / sign up
-│   │   ├── dashboard/    # Workspace, AI tools, analytics
-│   │   └── landing/      # Landing page
-│   ├── components/       # UI + chat + analytics components
-│   ├── lib/              # Parser, retrieval, Gemini, LLM provider, DB
-│   └── types/
-├── public/
-├── .env.example
-└── README.md
+src/
+├── proxy.ts               Sends signed-out visitors to sign-in
+├── app/
+│   ├── landing/           Landing page and its sections
+│   ├── auth/              Sign in, sign up
+│   ├── dashboard/         Signed-in pages: chat, documents, tools, analytics
+│   └── api/               Route handlers
+├── components/
+│   ├── layout/            App shell, sidebar, page frame, brand mark
+│   ├── common/            Small shared pieces: fields, buttons, page badges
+│   ├── chat/              Chat, history, citations
+│   ├── documents/         Document viewer
+│   ├── tools/             Summary, study, mind map, extraction, comparison
+│   ├── analytics/         Developer tool charts
+│   └── ui/                shadcn/ui and effect components
+├── hooks/
+├── lib/
+│   ├── ai/                Models, prompts, AI tools, scoring, cost
+│   ├── auth/              Sessions, accounts, rate limits
+│   ├── db/                Client, schema, chat history, query logs
+│   ├── documents/         Parsing, chunking, indexing, storage, access checks
+│   ├── rag/               Retrieval, streaming, citation matching
+│   ├── client/            Browser-side helpers
+│   └── brand.ts           Product name, used everywhere
+└── types/
+public/samples/            Sample PDF, original text written for this project
+docs/                      Screenshots and the original plan
 ```
 
----
+Start with [`retrieval.ts`](src/lib/rag/retrieval.ts) for search, [`index-document.ts`](src/lib/documents/index-document.ts) for uploads, [`auth.ts`](src/lib/auth/auth.ts) for sign-in, and [`db-schema.ts`](src/lib/db/db-schema.ts) for the tables.
 
-## Deploy on Vercel
+## API
 
-### Option A — GitHub integration (recommended)
+Every route except `/api/auth/*` needs a signed-in session, and returns only that user's data.
 
-1. Push this repo to GitHub (see below).
-2. Go to [vercel.com/new](https://vercel.com/new).
-3. Import **lavudyaraja/rag-cite-source**.
-4. Add environment variables from `.env.example`.
-5. Deploy.
-
-### Option B — Vercel CLI
-
-```bash
-npm i -g vercel
-vercel login
-vercel --prod
-```
-
-Set the same environment variables in the Vercel project **Settings → Environment Variables**.
-
-### Vercel notes
-
-- `DATABASE_URL` must be reachable from Vercel serverless functions.
-- Original files are stored in the database and cached in `.uploads/` (the temp folder on Vercel). Extracted figures are only cached, so on Vercel they disappear when the function restarts.
-- Increase function timeout in `vercel.json` if large PDF parsing times out (Pro plan).
-
----
-
-## API overview
-
-All endpoints except `/api/auth/*` need a signed-in session.
-
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/api/auth/{register,login,guest,logout}` | POST | Start or end a session |
+| Route | Method | Purpose |
+|---|---|---|
+| `/api/auth/register`, `login`, `guest`, `logout` | POST | Start or end a session |
 | `/api/auth/account` | PATCH | Change name or password |
-| `/api/upload` | POST | Upload and index a document |
-| `/api/documents` | GET/DELETE | List or delete documents |
-| `/api/documents/sample` | POST | Add the sample PDF to the library |
-| `/api/query` | POST | RAG answer (SSE stream) |
+| `/api/upload` | POST | Upload and index a file |
+| `/api/documents` | GET, DELETE | List or delete documents |
+| `/api/documents/embed` | POST | Continue indexing a long file |
+| `/api/documents/sample` | POST | Add the sample PDF |
+| `/api/query` | POST | Cited answer, as a stream |
+| `/api/query/follow-ups` | POST | Questions to ask next |
 | `/api/tools` | POST | Summary, study set, mind map, extraction, comparison |
-| `/api/collections`, `/api/bookmarks` | GET/POST/DELETE | Saved groups and answers |
-| `/api/chat/sessions` | GET/POST/DELETE | Chat history |
-| `/api/retrieval/dry-run` | POST | Retrieval without an answer |
-| `/api/analytics`, `/api/health` | GET | Latency figures and service status |
+| `/api/collections`, `/api/bookmarks` | GET, POST, DELETE | Saved groups and answers |
+| `/api/chat/sessions` | GET, POST, DELETE | Chat history |
+| `/api/retrieval/dry-run` | POST | Search without an answer |
+| `/api/ragas/evaluate` | POST | Score an answer |
+| `/api/analytics`, `/api/health` | GET | Latency figures, service status |
 
----
+## Deploying to Vercel
 
-## GitHub
+1. Import the repository at [vercel.com/new](https://vercel.com/new).
+2. Add `DATABASE_URL` and `GEMINI_API_KEY` under **Settings → Environment Variables**.
+3. Deploy. The tables are created on the first request that needs them.
 
-```bash
-git remote add origin https://github.com/lavudyaraja/rag-cite-source.git
-git branch -M main
-git push -u origin main
-```
+## Known limits
 
----
-
-## License
-
-MIT
-
----
+- Free Gemini keys allow 100 embeddings a minute. Longer files are searchable by keyword at once and finish indexing in steps.
+- Uploads are limited to 4 MB on Vercel and 20 MB elsewhere.
+- Summaries and other tools sample very long documents, and say so when they do.
+- There is no password reset yet, because the app has no email service.
+- On Vercel, figures extracted from PDFs are kept in temporary storage and can disappear from the viewer.
 
 ## Author
 
-Built by [lavudyaraja](https://github.com/lavudyaraja)
+Built by [lavudyaraja](https://github.com/lavudyaraja). MIT licence.

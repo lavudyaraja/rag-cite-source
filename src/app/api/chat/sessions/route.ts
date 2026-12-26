@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
-import { getCurrentUser, unauthorized } from '@/lib/auth';
+import { getCurrentUser, unauthorized } from '@/lib/auth/auth';
 import {
   listChatSessions,
   upsertChatSession,
   deleteChatSession,
-} from '@/lib/chat-sessions-db';
+} from '@/lib/db/chat-sessions-db';
 import type { ChatSession } from '@/types/rag';
 
 export const dynamic = 'force-dynamic';

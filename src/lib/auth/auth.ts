@@ -4,9 +4,9 @@ import { cookies, headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
-import { sql } from '@/lib/db';
-import { ensureSchema } from '@/lib/db-schema';
-import { SESSION_COOKIE } from '@/lib/session-cookie';
+import { sql } from '@/lib/db/db';
+import { ensureSchema } from '@/lib/db/db-schema';
+import { SESSION_COOKIE } from './session-cookie';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const USER_SESSION_DAYS = 30;
@@ -220,8 +220,9 @@ export async function signInAsGuest(): Promise<User> {
   const current = await getCurrentUser();
   if (current) return current;
 
+  // Generous, because a college or office can share one address.
   const key = await attemptKey('guest');
-  await checkLimit(key, 10, 60);
+  await checkLimit(key, 30, 60);
   await recordAttempt(key);
 
   // Expired guests take their documents, chats and logs with them.

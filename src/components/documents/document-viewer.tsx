@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from './ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import {
   Table as UITable,
   TableBody,
@@ -9,8 +9,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from './ui/table';
-import { Button } from './ui/button';
+} from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
 import { RefreshCw, FileText, Info, Maximize2, PanelRightClose, Table, Image } from 'lucide-react';
 import {
   extractTableFromChunkContent,
@@ -18,10 +18,10 @@ import {
   segmentTextWithTables,
   tableToMarkdown,
   type TableData,
-} from '@/lib/table-extraction';
-import { findSupportingSentence } from '@/lib/citation-match';
+} from '@/lib/documents/table-extraction';
+import { findSupportingSentence } from '@/lib/rag/citation-match';
 import type { ActiveCitation } from '@/types/rag';
-import { repairPdfText } from '@/lib/pdf-text-repair';
+import { repairPdfText } from '@/lib/documents/pdf-text-repair';
 
 interface DocumentViewerProps {
   documentId: string;
@@ -412,7 +412,7 @@ export default function DocumentViewer({
       const viewportRect = viewport.getBoundingClientRect();
       const targetRect = target.getBoundingClientRect();
       const offset = targetRect.top - viewportRect.top + viewport.scrollTop - (target === page ? 16 : 96);
-      viewport.scrollTo({ top: offset, behavior: 'smooth' });
+      viewport.scrollTo({ top: offset, behavior: 'instant' });
     }, 150);
 
     return () => clearTimeout(timer);

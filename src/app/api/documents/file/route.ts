@@ -1,6 +1,6 @@
-import { getCurrentUser, unauthorized } from '@/lib/auth';
-import { canReadDocument } from '@/lib/document-access';
-import { loadDocumentFile } from '@/lib/document-file-store';
+import { getCurrentUser, unauthorized } from '@/lib/auth/auth';
+import { canReadDocument } from '@/lib/documents/document-access';
+import { loadDocumentFile } from '@/lib/documents/document-file-store';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';

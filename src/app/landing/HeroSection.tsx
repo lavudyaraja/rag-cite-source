@@ -1,5 +1,5 @@
 import { Upload } from 'lucide-react';
-import GuestButton from '@/components/guest-button';
+import GuestButton from '@/components/common/guest-button';
 import { BackgroundRippleEffect } from '@/components/ui/background-ripple-effect';
 import DemoPreview from './DemoPreview';
 import { primaryLink, secondaryLink } from './links';

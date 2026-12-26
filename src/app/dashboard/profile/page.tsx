@@ -1,9 +1,9 @@
 import { redirect } from 'next/navigation';
-import FormField from '@/components/form-field';
-import PageFrame, { EmptyState } from '@/components/page-frame';
-import { SettingsForm } from '@/components/settings-form';
-import { getCurrentUser } from '@/lib/auth';
-import { sql } from '@/lib/db';
+import FormField from '@/components/common/form-field';
+import PageFrame, { EmptyState } from '@/components/layout/page-frame';
+import { SettingsForm } from '@/components/common/settings-form';
+import { getCurrentUser } from '@/lib/auth/auth';
+import { sql } from '@/lib/db/db';
 
 export default async function ProfilePage() {
   const user = await getCurrentUser();

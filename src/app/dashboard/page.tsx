@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { GitCompareArrows, GraduationCap, MessageSquareText, Network, ScrollText, TableProperties, Upload } from 'lucide-react';
-import PageFrame, { EmptyState, plainButton, primaryButton } from '@/components/page-frame';
+import PageFrame, { EmptyState, plainButton, primaryButton } from '@/components/layout/page-frame';
 import { useApi, useLibrary } from '@/hooks/use-api';
 import type { ChatSession } from '@/types/rag';
 

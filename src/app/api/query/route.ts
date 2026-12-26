@@ -1,18 +1,18 @@
 import { APP_NAME } from '@/lib/brand';
 import { NextResponse } from 'next/server';
-import { sql } from '@/lib/db';
-import { getCurrentUser, unauthorized } from '@/lib/auth';
-import { runHybridRetrieval, type RetrievalResult } from '@/lib/retrieval';
-import { streamChatCompletion } from '@/lib/llm-provider';
-import { logQueryMetrics } from '@/lib/analytics';
-import { calculateTokenUsage } from '@/lib/token-cost';
+import { sql } from '@/lib/db/db';
+import { getCurrentUser, unauthorized } from '@/lib/auth/auth';
+import { runHybridRetrieval, type RetrievalResult } from '@/lib/rag/retrieval';
+import { streamChatCompletion } from '@/lib/ai/llm-provider';
+import { logQueryMetrics } from '@/lib/db/analytics';
+import { calculateTokenUsage } from '@/lib/ai/token-cost';
 import {
   createStaticSSEStream,
   createErrorSSEStream,
   NO_DOCUMENTS_MESSAGE,
   NO_CONTENT_MESSAGE,
-} from '@/lib/query-stream';
-import { formatUserFacingError, isQuotaExceededError } from '@/lib/gemini-errors';
+} from '@/lib/rag/query-stream';
+import { formatUserFacingError, isQuotaExceededError } from '@/lib/ai/gemini-errors';
 
 export const dynamic = 'force-dynamic';
 

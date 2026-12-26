@@ -1,8 +1,8 @@
 import { redirect } from 'next/navigation';
-import FormField from '@/components/form-field';
-import PageFrame, { EmptyState } from '@/components/page-frame';
-import { SettingsForm } from '@/components/settings-form';
-import { getCurrentUser } from '@/lib/auth';
+import FormField from '@/components/common/form-field';
+import PageFrame, { EmptyState } from '@/components/layout/page-frame';
+import { SettingsForm } from '@/components/common/settings-form';
+import { getCurrentUser } from '@/lib/auth/auth';
 
 export default async function SettingsPage() {
   const user = await getCurrentUser();

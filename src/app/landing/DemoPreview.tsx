@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { BorderBeam } from '@/components/ui/border-beam';
-import { SAMPLE } from '@/lib/sample-document';
+import { SAMPLE } from '@/lib/documents/sample-document';
 import AskYourOwn from './AskYourOwn';
 import { DEMO } from './demo-data';
 

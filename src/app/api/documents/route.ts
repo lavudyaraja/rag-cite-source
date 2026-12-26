@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { sql } from '@/lib/db';
-import { getCurrentUser, unauthorized } from '@/lib/auth';
-import { deleteDocumentFiles } from '@/lib/document-file-store';
+import { sql } from '@/lib/db/db';
+import { getCurrentUser, unauthorized } from '@/lib/auth/auth';
+import { deleteDocumentFiles } from '@/lib/documents/document-file-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -54,7 +54,7 @@ export async function DELETE(request: Request) {
     // Delete the document. Foreign key cascade in database will automatically delete related chunks.
     const result = await sql`
       DELETE FROM documents 
-      WHERE id = ${id} AND user_id = ${user.id}
+      WHERE id::text = ${id} AND user_id = ${user.id}
       RETURNING id
     `;
 

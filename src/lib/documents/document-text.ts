@@ -1,4 +1,4 @@
-import { sql } from './db';
+import { sql } from '@/lib/db/db';
 
 export interface DocumentText {
   filename: string;

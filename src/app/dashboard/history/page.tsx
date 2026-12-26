@@ -3,10 +3,10 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Pencil, Trash2 } from 'lucide-react';
-import PageFrame, { EmptyState, fieldClass } from '@/components/page-frame';
+import PageFrame, { EmptyState, fieldClass } from '@/components/layout/page-frame';
 import { useApi } from '@/hooks/use-api';
-import { api, errorText } from '@/lib/api-client';
-import { searchSessions } from '@/lib/chat-sessions';
+import { api, errorText } from '@/lib/client/api-client';
+import { searchSessions } from '@/lib/client/chat-sessions';
 import type { ChatSession } from '@/types/rag';
 
 export default function HistoryPage() {

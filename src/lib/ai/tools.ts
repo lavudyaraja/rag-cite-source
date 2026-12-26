@@ -1,5 +1,5 @@
 import { generateChatCompletion } from './llm-provider';
-import type { DocumentText } from './document-text';
+import type { DocumentText } from '@/lib/documents/document-text';
 import type { Language } from './languages';
 import type { Point, Section, ToolId, ToolResults } from '@/types/tools';
 

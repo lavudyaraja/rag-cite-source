@@ -1,4 +1,4 @@
-import { generateChatCompletion } from './llm-provider';
+import { generateChatCompletion } from '@/lib/ai/llm-provider';
 
 export interface DocumentCatalog {
   /** Questions this document can answer, shown as chat suggestions. */

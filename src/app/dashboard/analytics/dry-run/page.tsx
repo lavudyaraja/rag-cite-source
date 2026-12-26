@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import DryRunTester from '@/components/analytics/dry-run-tester';
-import { saveLastTrace } from '@/lib/trace-store';
+import { saveLastTrace } from '@/lib/client/trace-store';
 import type { Document } from '@/types/rag';
 import type { RagTrace } from '@/types/rag';
 

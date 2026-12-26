@@ -1,5 +1,5 @@
-import { ai, retryWithBackoff } from './gemini';
-import { GEMINI_MODELS } from './llm-provider';
+import { ai, retryWithBackoff } from '@/lib/ai/gemini';
+import { GEMINI_MODELS } from '@/lib/ai/llm-provider';
 
 const MAX_IMAGES_PER_DOCUMENT = 100;
 const CAPTION_CONCURRENCY = 4;

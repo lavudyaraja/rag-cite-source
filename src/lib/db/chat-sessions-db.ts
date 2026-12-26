@@ -59,5 +59,5 @@ export async function upsertChatSession(
 }
 
 export async function deleteChatSession(userId: string, id: string): Promise<void> {
-  await sql`DELETE FROM chat_sessions WHERE id = ${id}::uuid AND user_id = ${userId}`;
+  await sql`DELETE FROM chat_sessions WHERE id::text = ${id} AND user_id = ${userId}`;
 }

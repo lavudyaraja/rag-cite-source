@@ -2,11 +2,11 @@
 
 import Link from 'next/link';
 import CitationHighlighter from '@/components/chat/citation-highlighter';
-import ExportButtons from '@/components/export-buttons';
-import PageFrame, { EmptyState } from '@/components/page-frame';
+import ExportButtons from '@/components/common/export-buttons';
+import PageFrame, { EmptyState } from '@/components/layout/page-frame';
 import { useApi } from '@/hooks/use-api';
-import { api, errorText } from '@/lib/api-client';
-import { chatToBlocks } from '@/lib/export';
+import { api, errorText } from '@/lib/client/api-client';
+import { chatToBlocks } from '@/lib/client/export';
 import type { MessageSource } from '@/types/rag';
 
 interface Bookmark {

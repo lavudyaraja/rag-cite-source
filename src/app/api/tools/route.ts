@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
-import { getCurrentUser, unauthorized } from '@/lib/auth';
-import { loadDocumentText } from '@/lib/document-text';
-import { formatUserFacingError } from '@/lib/gemini-errors';
-import { toLanguage } from '@/lib/languages';
-import { runTool } from '@/lib/tools';
+import { getCurrentUser, unauthorized } from '@/lib/auth/auth';
+import { loadDocumentText } from '@/lib/documents/document-text';
+import { formatUserFacingError } from '@/lib/ai/gemini-errors';
+import { toLanguage } from '@/lib/ai/languages';
+import { runTool } from '@/lib/ai/tools';
 import type { ToolId } from '@/types/tools';
 
 export const maxDuration = 60;

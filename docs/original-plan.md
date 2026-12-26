@@ -1,3 +1,5 @@
+> This is the first plan, kept for history. The app was built differently (Next.js only, no FastAPI). See the README for how it works today.
+
 # Implementation Plan: InsightRAG (Visual Next.js RAG Engine)
 
 InsightRAG is an advanced enterprise-grade Retrieval-Augmented Generation (RAG) platform. It is designed to showcase production-grade document processing, hybrid database search engineering, and advanced retrieval pipeline analytics. The frontend is built using Next.js App Router, Tailwind CSS, and shadcn/ui. The backend is powered by Python FastAPI and Neon PostgreSQL.

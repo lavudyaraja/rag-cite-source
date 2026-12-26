@@ -1,5 +1,5 @@
 import ChatEngine from '@/components/chat/chat-engine';
-import { SUMMARY_PROMPT } from '@/lib/prompts';
+import { SUMMARY_PROMPT } from '@/lib/ai/prompts';
 
 const text = (value: string | string[] | undefined) => (typeof value === 'string' && value ? value : undefined);
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { api, errorText } from '@/lib/api-client';
+import { api, errorText } from '@/lib/client/api-client';
 import type { Document } from '@/types/rag';
 
 /** Loads a JSON endpoint once, with a way to load it again. */

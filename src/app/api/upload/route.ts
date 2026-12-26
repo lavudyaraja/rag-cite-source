@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import { getCurrentUser, unauthorized } from '@/lib/auth';
-import { IndexingError, indexDocument } from '@/lib/index-document';
+import { getCurrentUser, unauthorized } from '@/lib/auth/auth';
+import { IndexingError, indexDocument } from '@/lib/documents/index-document';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;

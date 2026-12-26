@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
-import { getCurrentUser, unauthorized } from '@/lib/auth';
-import { sql } from '@/lib/db';
-import { getEmbeddingsBatch } from '@/lib/gemini';
-import { isQuotaExceededError } from '@/lib/gemini-errors';
+import { getCurrentUser, unauthorized } from '@/lib/auth/auth';
+import { sql } from '@/lib/db/db';
+import { getEmbeddingsBatch } from '@/lib/ai/gemini';
+import { isQuotaExceededError } from '@/lib/ai/gemini-errors';
 
 export const maxDuration = 60;
 

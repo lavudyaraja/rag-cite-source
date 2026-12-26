@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import { sql } from '@/lib/db';
-import { getCurrentUser, unauthorized } from '@/lib/auth';
+import { sql } from '@/lib/db/db';
+import { getCurrentUser, unauthorized } from '@/lib/auth/auth';
 
 export const dynamic = 'force-dynamic';
 

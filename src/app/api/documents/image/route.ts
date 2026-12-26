@@ -1,8 +1,8 @@
 import fs from 'fs';
 import { NextResponse } from 'next/server';
-import { getCurrentUser, unauthorized } from '@/lib/auth';
-import { canReadDocument } from '@/lib/document-access';
-import { listDocumentImageIndices, resolveDocumentImagePath } from '@/lib/document-assets';
+import { getCurrentUser, unauthorized } from '@/lib/auth/auth';
+import { canReadDocument } from '@/lib/documents/document-access';
+import { listDocumentImageIndices, resolveDocumentImagePath } from '@/lib/documents/document-assets';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';

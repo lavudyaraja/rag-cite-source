@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { getCurrentUser, unauthorized } from '@/lib/auth';
-import { runHybridRetrieval } from '@/lib/retrieval';
-import { logQueryMetrics } from '@/lib/analytics';
+import { getCurrentUser, unauthorized } from '@/lib/auth/auth';
+import { runHybridRetrieval } from '@/lib/rag/retrieval';
+import { logQueryMetrics } from '@/lib/db/analytics';
 
 export const dynamic = 'force-dynamic';
 

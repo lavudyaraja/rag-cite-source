@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import PageFrame, { EmptyState } from '@/components/page-frame';
-import PageRef from '@/components/page-ref';
+import PageFrame, { EmptyState } from '@/components/layout/page-frame';
+import PageRef from '@/components/common/page-ref';
 import { useApi } from '@/hooks/use-api';
 import type { ChatSession } from '@/types/rag';
 

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { getCurrentUser } from '@/lib/auth';
+import { getCurrentUser } from '@/lib/auth/auth';
 import { APP_NAME } from '@/lib/brand';
 import AuthForm from '../AuthForm';
 import AuthShell from '../AuthShell';

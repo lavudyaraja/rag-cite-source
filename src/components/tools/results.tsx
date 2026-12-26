@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, X } from 'lucide-react';
-import PageRef from '../page-ref';
-import { plainButton, primaryButton } from '../page-frame';
+import PageRef from '@/components/common/page-ref';
+import { plainButton, primaryButton } from '@/components/layout/page-frame';
 import type { Document } from '@/types/rag';
 import type { Flashcard, Point, QuizQuestion, Section } from '@/types/tools';
 

@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Activity, FileText, Files, History, SquarePen } from 'lucide-react';
-import DocumentViewer from '../document-viewer';
-import TraceVisualizer from '../trace-visualizer';
+import DocumentViewer from '@/components/documents/document-viewer';
+import TraceVisualizer from '@/components/analytics/trace-visualizer';
 import ChatSessionSidebar from './chat-session-sidebar';
 import ChatWindow from './chat-window';
 import DocumentTargetSelector from './document-target-selector';
@@ -19,9 +19,9 @@ import {
   saveSessionToDb,
   searchSessions,
   upsertSession,
-} from '@/lib/chat-sessions';
-import { SUMMARY_PROMPT } from '@/lib/prompts';
-import { saveLastTrace } from '@/lib/trace-store';
+} from '@/lib/client/chat-sessions';
+import { SUMMARY_PROMPT } from '@/lib/ai/prompts';
+import { saveLastTrace } from '@/lib/client/trace-store';
 import type { ActiveCitation, ChatMessage, ChatSession, Document, MessageSource, RagTrace } from '@/types/rag';
 
 type Panel = 'history' | 'documents' | 'trace';

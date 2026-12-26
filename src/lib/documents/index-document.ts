@@ -1,10 +1,10 @@
 import crypto from 'crypto';
-import { sql } from './db';
+import { sql } from '@/lib/db/db';
 import { saveDocumentImages } from './document-assets';
 import { generateDocumentCatalog, type DocumentCatalog } from './document-catalog';
 import { saveDocumentFile } from './document-file-store';
-import { getEmbeddingsBatch } from './gemini';
-import { formatUserFacingError, isQuotaExceededError } from './gemini-errors';
+import { getEmbeddingsBatch } from '@/lib/ai/gemini';
+import { formatUserFacingError, isQuotaExceededError } from '@/lib/ai/gemini-errors';
 import { parseAndChunkFile } from './parser';
 
 /** An indexing failure whose message is safe to show to the user. */

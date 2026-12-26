@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { sql } from './db';
+import { sql } from '@/lib/db/db';
 import { getUploadsRoot } from './document-assets';
 
 const KNOWN_EXTENSIONS = ['pdf', 'docx', 'txt', 'md', 'csv', 'json'];

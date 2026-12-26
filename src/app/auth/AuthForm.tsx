@@ -2,9 +2,9 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import FormField from '@/components/form-field';
-import GuestButton from '@/components/guest-button';
-import { authRequest, enterApp } from '@/lib/auth-client';
+import FormField from '@/components/common/form-field';
+import GuestButton from '@/components/common/guest-button';
+import { authRequest, enterApp } from '@/lib/auth/auth-client';
 
 export default function AuthForm({ mode, next }: { mode: 'sign-in' | 'sign-up'; next: string }) {
   const signUp = mode === 'sign-up';

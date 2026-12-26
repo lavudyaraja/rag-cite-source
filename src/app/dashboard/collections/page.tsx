@@ -3,9 +3,9 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import DocumentTargetSelector from '@/components/chat/document-target-selector';
-import PageFrame, { EmptyState, fieldClass, plainButton, primaryButton } from '@/components/page-frame';
+import PageFrame, { EmptyState, fieldClass, plainButton, primaryButton } from '@/components/layout/page-frame';
 import { useApi, useLibrary } from '@/hooks/use-api';
-import { api, errorText } from '@/lib/api-client';
+import { api, errorText } from '@/lib/client/api-client';
 
 interface Collection {
   id: string;

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowUp } from 'lucide-react';
 import BookmarkButton from './bookmark-button';
 import CitationHighlighter from './citation-highlighter';
-import { formatUserFacingError } from '@/lib/gemini-errors';
+import { formatUserFacingError } from '@/lib/ai/gemini-errors';
 import type { ChatMessage, MessageSource, RagTrace } from '@/types/rag';
 
 interface ChatWindowProps {

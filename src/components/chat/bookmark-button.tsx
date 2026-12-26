@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Bookmark } from 'lucide-react';
-import { api } from '@/lib/api-client';
+import { api } from '@/lib/client/api-client';
 import type { ChatMessage } from '@/types/rag';
 
 export default function BookmarkButton({ sessionId, question, answer }: { sessionId: string; question: string; answer: ChatMessage }) {

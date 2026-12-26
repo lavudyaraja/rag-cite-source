@@ -1,6 +1,6 @@
-import { sql } from './db';
-import { getEmbeddingsBatch } from './gemini';
-import { expandQuery } from './llm-provider';
+import { sql } from '@/lib/db/db';
+import { getEmbeddingsBatch } from '@/lib/ai/gemini';
+import { expandQuery } from '@/lib/ai/llm-provider';
 import type { RetrievedChunk } from '@/types/rag';
 
 /** A chunk plus the wider section text that goes into the prompt. */

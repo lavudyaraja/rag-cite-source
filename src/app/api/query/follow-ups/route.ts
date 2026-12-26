@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import { getCurrentUser, unauthorized } from '@/lib/auth';
-import { generateChatCompletion } from '@/lib/llm-provider';
+import { getCurrentUser, unauthorized } from '@/lib/auth/auth';
+import { generateChatCompletion } from '@/lib/ai/llm-provider';
 
 /** POST { question, answer }: up to three questions worth asking next. */
 export async function POST(request: Request) {

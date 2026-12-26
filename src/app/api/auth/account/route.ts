@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { authErrorResponse, changePassword, getCurrentUser, unauthorized, updateName } from '@/lib/auth';
+import { authErrorResponse, changePassword, getCurrentUser, unauthorized, updateName } from '@/lib/auth/auth';
 
 /** PATCH { name } or { currentPassword, newPassword } */
 export async function PATCH(request: Request) {

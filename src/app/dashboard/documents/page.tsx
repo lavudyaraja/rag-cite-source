@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { MessageSquareText, ScrollText, Trash2, Upload } from 'lucide-react';
-import { finishIndexing } from '@/lib/finish-indexing';
+import { finishIndexing } from '@/lib/client/finish-indexing';
 import type { Document } from '@/types/rag';
 
 const EXTENSIONS = ['.pdf', '.docx', '.txt', '.md', '.csv', '.json'];

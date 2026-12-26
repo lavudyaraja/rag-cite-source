@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Menu, X } from 'lucide-react';
-import BrandMark from '@/components/brand-mark';
+import BrandMark from '@/components/layout/brand-mark';
 import { REPO_URL } from './links';
 
 const NAV_LINKS = [

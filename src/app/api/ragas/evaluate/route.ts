@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import { getCurrentUser, unauthorized } from '@/lib/auth';
-import { evaluateRagas } from '@/lib/ragas';
+import { getCurrentUser, unauthorized } from '@/lib/auth/auth';
+import { evaluateRagas } from '@/lib/ai/ragas';
 
 export const dynamic = 'force-dynamic';
 

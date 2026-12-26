@@ -1,10 +1,10 @@
 'use client';
 
 import { useId, useState } from 'react';
-import PageFrame, { EmptyState, fieldClass, primaryButton } from '../page-frame';
+import PageFrame, { EmptyState, fieldClass, primaryButton } from '@/components/layout/page-frame';
 import { useLibrary } from '@/hooks/use-api';
-import { api, errorText } from '@/lib/api-client';
-import { LANGUAGES, type Language } from '@/lib/languages';
+import { api, errorText } from '@/lib/client/api-client';
+import { LANGUAGES, type Language } from '@/lib/ai/languages';
 import type { Document } from '@/types/rag';
 import type { ToolId, ToolResponse, ToolResults } from '@/types/tools';
 

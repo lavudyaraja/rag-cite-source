@@ -2,12 +2,12 @@
 
 import { useState } from 'react';
 import { Download } from 'lucide-react';
-import ExportButtons from '../export-buttons';
-import PageRef from '../page-ref';
-import { plainButton } from '../page-frame';
+import ExportButtons from '@/components/common/export-buttons';
+import PageRef from '@/components/common/page-ref';
+import { plainButton } from '@/components/layout/page-frame';
 import { Flashcards, MindMap, PointText, Quiz, SectionList } from './results';
 import ToolPage from './tool-page';
-import { exportCsv, sectionsToBlocks } from '@/lib/export';
+import { exportCsv, sectionsToBlocks } from '@/lib/client/export';
 
 interface Props {
   initialDocument?: string;

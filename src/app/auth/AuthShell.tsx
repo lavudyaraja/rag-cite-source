@@ -1,4 +1,4 @@
-import BrandMark from '@/components/brand-mark';
+import BrandMark from '@/components/layout/brand-mark';
 
 export default function AuthShell({
   title,

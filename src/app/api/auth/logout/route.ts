@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { authErrorResponse, endSession } from '@/lib/auth';
+import { authErrorResponse, endSession } from '@/lib/auth/auth';
 
 export async function POST() {
   try {

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { ArrowUp } from 'lucide-react';
-import { openSample } from '@/lib/open-sample';
+import { openSample } from '@/lib/client/open-sample';
 
 /** Sends the visitor's own question to the real app, about the same sample PDF. */
 export default function AskYourOwn() {
