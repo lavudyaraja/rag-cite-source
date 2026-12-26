@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { getCurrentUser, unauthorized } from '@/lib/auth';
+import { canReadDocument } from '@/lib/document-access';
 import { sql } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
@@ -9,6 +11,9 @@ export const dynamic = 'force-dynamic';
  */
 export async function GET(request: Request) {
   try {
+    const user = await getCurrentUser();
+    if (!user) return unauthorized();
+
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
 
@@ -17,6 +22,10 @@ export async function GET(request: Request) {
         { success: false, error: 'Document ID is required' },
         { status: 400 }
       );
+    }
+
+    if (!(await canReadDocument(user.id, id))) {
+      return NextResponse.json({ success: false, error: 'Document not found' }, { status: 404 });
     }
 
     // Fetch chunks sorted by their index to reconstruct the document

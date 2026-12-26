@@ -1,20 +1,21 @@
-import React from 'react';
 import Navbar from './Navbar';
 import HeroSection from './HeroSection';
 import FeaturesSection from './FeaturesSection';
-import HowItWorksSection from './HowItWorksSection';
-import PricingSection from './PricingSection';
+import UnderTheHood from './UnderTheHood';
+import TrySection from './TrySection';
 import Footer from './Footer';
 
 export default function LandingPage() {
   return (
-    <main className="flex min-h-screen flex-col bg-[#08080C]">
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
       <Navbar />
-      <HeroSection />
-      <FeaturesSection />
-      <HowItWorksSection />
-      <PricingSection />
+      <main className="flex-1 overflow-x-clip">
+        <HeroSection />
+        <FeaturesSection />
+        <UnderTheHood />
+        <TrySection />
+      </main>
       <Footer />
-    </main>
+    </div>
   );
 }

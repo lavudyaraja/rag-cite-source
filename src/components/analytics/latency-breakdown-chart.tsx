@@ -27,7 +27,7 @@ interface LatencyBreakdownChartProps {
   }>;
 }
 
-const COLORS = ['#E6990A', '#7A5FC0', '#2A7FBF', '#1DB875'];
+const COLORS = ['#D97706', '#7A5FC0', '#2A7FBF', '#15803D'];
 
 export default function LatencyBreakdownChart({
   trace,
@@ -71,10 +71,10 @@ export default function LatencyBreakdownChart({
           ) : mounted ? (
             <ResponsiveContainer width="100%" height={240}>
               <BarChart data={breakdownData} layout="vertical" margin={{ left: 10, right: 20 }}>
-                <XAxis type="number" stroke="#7A7A96" fontSize={10} unit="ms" />
-                <YAxis type="category" dataKey="name" stroke="#7A7A96" fontSize={9} width={110} />
+                <XAxis type="number" stroke="#5B5B66" fontSize={10} unit="ms" />
+                <YAxis type="category" dataKey="name" stroke="#5B5B66" fontSize={9} width={110} />
                 <Tooltip
-                  contentStyle={{ background: '#0F0F16', borderColor: '#1C1C28' }}
+                  contentStyle={{ background: '#FFFFFF', borderColor: '#E4E4E7', borderRadius: 8 }}
                   formatter={(value) => [`${value} ms`, 'Duration']}
                 />
                 <Bar dataKey="duration" radius={[0, 4, 4, 0]} barSize={18}>
@@ -94,7 +94,7 @@ export default function LatencyBreakdownChart({
                   <p className="font-mono text-lg font-bold" style={{ color: COLORS[i] }}>
                     {d.duration}ms
                   </p>
-                  <span className="text-[10px] text-muted-foreground/60">
+                  <span className="text-[10px] text-muted-foreground">
                     {totalMs > 0 ? `${((d.duration / totalMs) * 100).toFixed(1)}%` : '—'} of total
                   </span>
                 </div>
@@ -132,7 +132,7 @@ export default function LatencyBreakdownChart({
                   ))}
                 </Pie>
                 <Tooltip
-                  contentStyle={{ background: '#0F0F16', borderColor: '#1C1C28' }}
+                  contentStyle={{ background: '#FFFFFF', borderColor: '#E4E4E7', borderRadius: 8 }}
                   formatter={(value) => [`${value} ms`, 'Duration']}
                 />
               </PieChart>
@@ -151,10 +151,10 @@ export default function LatencyBreakdownChart({
             {mounted && (
               <ResponsiveContainer width="100%" height={200}>
                 <BarChart data={historicalTimeline}>
-                  <XAxis dataKey="timeLabel" stroke="#7A7A96" fontSize={9} />
-                  <YAxis stroke="#7A7A96" fontSize={10} unit="ms" />
-                  <Tooltip contentStyle={{ background: '#0F0F16', borderColor: '#1C1C28' }} />
-                  <Bar dataKey="embeddingTimeMs" stackId="a" fill="#E6990A" name="Embed" />
+                  <XAxis dataKey="timeLabel" stroke="#5B5B66" fontSize={9} />
+                  <YAxis stroke="#5B5B66" fontSize={10} unit="ms" />
+                  <Tooltip contentStyle={{ background: '#FFFFFF', borderColor: '#E4E4E7', borderRadius: 8 }} />
+                  <Bar dataKey="embeddingTimeMs" stackId="a" fill="#D97706" name="Embed" />
                   <Bar dataKey="dbTimeMs" stackId="a" fill="#7A5FC0" name="DB" />
                   <Bar
                     dataKey={(d) => Math.max(0, d.latencyMs - d.embeddingTimeMs - d.dbTimeMs)}

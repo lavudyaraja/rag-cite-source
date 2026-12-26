@@ -1,237 +1,93 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
-import { RefreshCw, FileText, Database, Layers, CheckCircle2 } from 'lucide-react';
-import { Document } from '../../components/document-panel';
+import Link from 'next/link';
+import { GitCompareArrows, GraduationCap, MessageSquareText, Network, ScrollText, TableProperties, Upload } from 'lucide-react';
+import PageFrame, { EmptyState, plainButton, primaryButton } from '@/components/page-frame';
+import { useApi, useLibrary } from '@/hooks/use-api';
+import type { ChatSession } from '@/types/rag';
 
-export default function DashboardPage() {
-  const [documents, setDocuments] = useState<Document[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+const TOOLS = [
+  { href: '/dashboard/tools/summary', name: 'Summarize', desc: 'Key points with pages', icon: ScrollText },
+  { href: '/dashboard/tools/compare', name: 'Compare', desc: 'Where two files differ', icon: GitCompareArrows },
+  { href: '/dashboard/tools/study', name: 'Study', desc: 'Flashcards, quiz, notes', icon: GraduationCap },
+  { href: '/dashboard/tools/mindmap', name: 'Mind map', desc: 'See how ideas connect', icon: Network },
+  { href: '/dashboard/tools/extract', name: 'Extract data', desc: 'Facts into a spreadsheet', icon: TableProperties },
+];
 
-  const fetchStats = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch('/api/documents');
-      const data = await res.json();
-      if (data.success) {
-        setDocuments(data.documents);
-      } else {
-        setError(data.error || 'Failed to fetch dashboard data');
-      }
-    } catch (err) {
-      console.error(err);
-      setError('Connection to server failed');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchStats();
-  }, []);
-
-  const totalDocuments = documents.length;
-  const totalChunks = documents.reduce((sum, doc) => sum + (doc.chunk_count || 0), 0);
-  const totalSize = documents.reduce((sum, doc) => sum + (doc.file_size || 0), 0);
-
-  const formatSize = (bytes: number) => {
-    if (bytes === 0) return '0 Bytes';
-    const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
-  };
+export default function HomePage() {
+  const { documents, error } = useLibrary();
+  const chats = useApi<{ sessions: ChatSession[] }>('/api/chat/sessions');
+  const recentChats = chats.data?.sessions.filter((s) => s.messages.length > 0).slice(0, 5);
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 overflow-y-auto p-6 lg:p-8">
-      {/* Top Header Row */}
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight text-foreground" style={{ letterSpacing: '-0.02em' }}>
-            Analytics Overview
-          </h2>
-          <p className="text-xs text-muted-foreground mt-1">
-            System diagnostics and data catalog indexes
-          </p>
-        </div>
-        <button
-          onClick={fetchStats}
-          disabled={loading}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-border/60 text-xs font-semibold hover:border-primary/45 hover:bg-primary/5 transition-all text-muted-foreground hover:text-primary active:scale-95 disabled:opacity-50 cursor-pointer"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Refresh Stats
-        </button>
-      </div>
+    <PageFrame
+      title="Home"
+      error={error ?? chats.error}
+      actions={
+        <>
+          <Link href="/dashboard/documents" className={plainButton}>
+            <Upload className="h-4 w-4" aria-hidden /> Add documents
+          </Link>
+          <Link href="/dashboard/chat?new=1" className={primaryButton}>
+            <MessageSquareText className="h-4 w-4" aria-hidden /> Ask a question
+          </Link>
+        </>
+      }
+    >
+      {documents?.length === 0 ? (
+        <EmptyState
+          text="Add your first document, or open the sample PDF, and start asking questions."
+          href="/dashboard/documents"
+          action="Add a document"
+        />
+      ) : (
+        <>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {TOOLS.map(({ href, name, desc, icon: Icon }) => (
+              <li key={href}>
+                <Link
+                  href={href}
+                  className="flex h-full flex-col rounded-2xl border border-border p-4 transition-colors hover:border-foreground/30 hover:bg-secondary"
+                >
+                  <Icon className="h-5 w-5 text-primary" aria-hidden />
+                  <span className="mt-3 font-semibold">{name}</span>
+                  <span className="mt-0.5 text-sm text-muted-foreground">{desc}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
 
-      {error && (
-        <div className="bg-destructive/10 border border-destructive/30 rounded-xl p-4 text-sm text-destructive mb-6">
-          {error}
-        </div>
+          <div className="mt-12 grid gap-12 lg:grid-cols-2">
+            <section>
+              <h3 className="text-lg font-semibold">Recent chats</h3>
+              {recentChats?.length === 0 && <p className="mt-3 text-muted-foreground">Your chats will be listed here.</p>}
+              <ul className="mt-3 divide-y divide-border">
+                {recentChats?.map((s) => (
+                  <li key={s.id}>
+                    <Link href={`/dashboard/chat?session=${s.id}`} className="flex items-baseline justify-between gap-4 py-3 hover:text-primary">
+                      <span className="truncate font-medium">{s.title}</span>
+                      <span className="shrink-0 text-sm text-muted-foreground">{new Date(s.updatedAt).toLocaleDateString()}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+            <section>
+              <h3 className="text-lg font-semibold">Recent documents</h3>
+              <ul className="mt-3 divide-y divide-border">
+                {documents?.slice(0, 5).map((d) => (
+                  <li key={d.id}>
+                    <Link href={`/dashboard/chat?doc=${d.id}`} className="flex items-baseline justify-between gap-4 py-3 hover:text-primary">
+                      <span className="truncate font-medium">{d.filename}</span>
+                      <span className="shrink-0 text-sm text-muted-foreground">{new Date(d.uploaded_at).toLocaleDateString()}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
+        </>
       )}
-
-      {/* Grid of Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        {/* Card 1: Total Docs */}
-        <Card className="glass-panel border-none p-2 glass-panel-interactive">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <div>
-              <CardTitle className="text-xs font-bold text-muted-foreground uppercase font-mono tracking-wider">
-                Total Documents
-              </CardTitle>
-              <CardDescription className="text-[10px] mt-0.5">Indexed PDF scope</CardDescription>
-            </div>
-            <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
-              <FileText className="h-4.5 w-4.5" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            {loading ? (
-              <span className="text-2xl font-bold font-mono animate-pulse">...</span>
-            ) : (
-              <span className="text-2xl font-extrabold font-mono text-foreground">{totalDocuments}</span>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Card 2: Total Chunks */}
-        <Card className="glass-panel border-none p-2 glass-panel-interactive">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <div>
-              <CardTitle className="text-xs font-bold text-muted-foreground uppercase font-mono tracking-wider">
-                Indexed Chunks
-              </CardTitle>
-              <CardDescription className="text-[10px] mt-0.5">Vector elements created</CardDescription>
-            </div>
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#7A5FC0]/10 text-[#7A5FC0]">
-              <Layers className="h-4.5 w-4.5" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            {loading ? (
-              <span className="text-2xl font-bold font-mono animate-pulse">...</span>
-            ) : (
-              <span className="text-2xl font-extrabold font-mono text-foreground">
-                {totalChunks.toLocaleString()}
-              </span>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Card 3: Storage Size */}
-        <Card className="glass-panel border-none p-2 glass-panel-interactive">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <div>
-              <CardTitle className="text-xs font-bold text-muted-foreground uppercase font-mono tracking-wider">
-                Total File Storage
-              </CardTitle>
-              <CardDescription className="text-[10px] mt-0.5">Cumulative document bytes</CardDescription>
-            </div>
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1DB875]/10 text-[#1DB875]">
-              <Database className="h-4.5 w-4.5" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            {loading ? (
-              <span className="text-2xl font-bold font-mono animate-pulse">...</span>
-            ) : (
-              <span className="text-2xl font-extrabold font-mono text-foreground">{formatSize(totalSize)}</span>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Main Admin Controls Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Column 1 & 2: Recent Document Log */}
-        <Card className="glass-panel border-none lg:col-span-2 flex flex-col min-h-[300px]">
-          <CardHeader className="pb-3 border-b border-border/30">
-            <CardTitle className="text-sm font-bold text-foreground">Document Catalog</CardTitle>
-            <CardDescription className="text-xs">Indexed files registered inside Neon Postgres</CardDescription>
-          </CardHeader>
-          <CardContent className="flex-1 p-0 overflow-hidden">
-            {loading ? (
-              <div className="flex items-center justify-center h-48 text-muted-foreground text-sm gap-2">
-                <RefreshCw className="h-4 w-4 animate-spin text-primary" />
-                <span>Scanning database catalog...</span>
-              </div>
-            ) : documents.length === 0 ? (
-              <div className="flex items-center justify-center h-48 text-muted-foreground text-xs">
-                No documents currently indexed. Go to Chat Engine to index your first file.
-              </div>
-            ) : (
-              <div className="max-h-[350px] overflow-y-auto">
-                <table className="w-full text-left border-collapse text-xs">
-                  <thead>
-                    <tr className="bg-secondary/20 text-muted-foreground font-mono text-[10px] uppercase tracking-wider border-b border-border/30 sticky top-0 bg-background/95 backdrop-blur">
-                      <th className="p-4">Filename</th>
-                      <th className="p-4">Chunks</th>
-                      <th className="p-4">Size</th>
-                      <th className="p-4">Indexed At</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border/20">
-                    {documents.map((doc) => (
-                      <tr key={doc.id} className="hover:bg-secondary/20 transition-colors">
-                        <td className="p-4 font-semibold text-foreground flex items-center gap-2 max-w-[200px] truncate" title={doc.filename}>
-                          <FileText className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                          {doc.filename}
-                        </td>
-                        <td className="p-4 font-mono">{doc.chunk_count}</td>
-                        <td className="p-4 font-mono text-muted-foreground">{formatSize(doc.file_size)}</td>
-                        <td className="p-4 font-mono text-muted-foreground">
-                          {new Date(doc.uploaded_at).toLocaleDateString()}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Column 3: System Status Checklist */}
-        <Card className="glass-panel border-none flex flex-col">
-          <CardHeader className="pb-3 border-b border-border/30">
-            <CardTitle className="text-sm font-bold text-foreground">System Health</CardTitle>
-            <CardDescription className="text-xs">Real-time connection monitoring</CardDescription>
-          </CardHeader>
-          <CardContent className="p-4 flex flex-col gap-4 text-xs">
-            <div className="flex items-center justify-between p-3 rounded-lg border border-border/30 bg-card/25">
-              <span className="font-semibold text-muted-foreground">Postgres Database</span>
-              <span className="flex items-center gap-1 text-[#1DB875] font-semibold font-mono">
-                <CheckCircle2 className="h-4 w-4" />
-                ONLINE (Neon)
-              </span>
-            </div>
-            <div className="flex items-center justify-between p-3 rounded-lg border border-border/30 bg-card/25">
-              <span className="font-semibold text-muted-foreground">Gemini LLM API</span>
-              <span className="flex items-center gap-1 text-[#1DB875] font-semibold font-mono">
-                <CheckCircle2 className="h-4 w-4" />
-                ONLINE
-              </span>
-            </div>
-            <div className="flex items-center justify-between p-3 rounded-lg border border-border/30 bg-card/25">
-              <span className="font-semibold text-muted-foreground">pgvector (HNSW Index)</span>
-              <span className="flex items-center gap-1 text-[#1DB875] font-semibold font-mono">
-                <CheckCircle2 className="h-4 w-4" />
-                ACTIVE
-              </span>
-            </div>
-            <div className="flex items-center justify-between p-3 rounded-lg border border-border/30 bg-card/25">
-              <span className="font-semibold text-muted-foreground">Full-Text GIN Index</span>
-              <span className="flex items-center gap-1 text-[#1DB875] font-semibold font-mono">
-                <CheckCircle2 className="h-4 w-4" />
-                ACTIVE
-              </span>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+    </PageFrame>
   );
 }

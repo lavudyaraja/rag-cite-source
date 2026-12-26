@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
-import { ensureDocumentSchema } from '@/lib/db-schema';
+import { getCurrentUser, unauthorized } from '@/lib/auth';
+import { deleteDocumentFiles } from '@/lib/document-file-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,10 +10,15 @@ export const dynamic = 'force-dynamic';
  */
 export async function GET() {
   try {
-    await ensureDocumentSchema();
+    const user = await getCurrentUser();
+    if (!user) return unauthorized();
     const docs = await sql`
-      SELECT id, filename, file_size, chunk_count, uploaded_at, summary, tags
+      SELECT id, filename, file_size, chunk_count, uploaded_at, summary, tags, questions,
+             (user_id IS NULL) AS is_sample,
+             (SELECT COUNT(*)::int FROM document_chunks dc
+              WHERE dc.document_id = documents.id AND dc.embedding IS NULL) AS pending_embeddings
       FROM documents 
+      WHERE user_id = ${user.id} OR user_id IS NULL
       ORDER BY uploaded_at DESC
     `;
     
@@ -32,6 +38,9 @@ export async function GET() {
  */
 export async function DELETE(request: Request) {
   try {
+    const user = await getCurrentUser();
+    if (!user) return unauthorized();
+
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
 
@@ -45,7 +54,7 @@ export async function DELETE(request: Request) {
     // Delete the document. Foreign key cascade in database will automatically delete related chunks.
     const result = await sql`
       DELETE FROM documents 
-      WHERE id = ${id}
+      WHERE id = ${id} AND user_id = ${user.id}
       RETURNING id
     `;
 
@@ -56,21 +65,7 @@ export async function DELETE(request: Request) {
       );
     }
 
-    // Delete static file from public/uploads disk
-    try {
-      const fs = require('fs');
-      const path = require('path');
-      const uploadsDir = path.join(process.cwd(), 'public', 'uploads');
-      if (fs.existsSync(uploadsDir)) {
-        const diskFiles = fs.readdirSync(uploadsDir);
-        const targetFile = diskFiles.find((f: string) => f.startsWith(id));
-        if (targetFile) {
-          fs.unlinkSync(path.join(uploadsDir, targetFile));
-        }
-      }
-    } catch (fsErr) {
-      console.error('Failed to delete file from public disk:', fsErr);
-    }
+    deleteDocumentFiles(id);
 
     return NextResponse.json({ success: true, message: 'Document deleted successfully' });
   } catch (error: any) {

@@ -31,7 +31,7 @@ function ScoreBar({ label, value, icon: Icon, color }: {
       <div className="h-2 overflow-hidden rounded-full bg-secondary/60">
         <div
           className="h-full rounded-full transition-all duration-700"
-          style={{ width: `${pct}%`, background: color.includes('emerald') ? '#1DB875' : color.includes('violet') ? '#7A5FC0' : '#E6990A' }}
+          style={{ width: `${pct}%`, background: color.includes('emerald') ? '#15803D' : color.includes('violet') ? '#7A5FC0' : '#D97706' }}
         />
       </div>
     </div>
@@ -42,6 +42,7 @@ export default function RagasScoresPanel({ trace, lastAnswer = '' }: RagasScores
   const [scores, setScores] = useState<RagasScores | null>(trace?.ragasScores || null);
   const [loading, setLoading] = useState(false);
   const [customQuery, setCustomQuery] = useState(trace?.originalQuery || '');
+  const [error, setError] = useState<string | null>(null);
   const [customAnswer, setCustomAnswer] = useState(lastAnswer);
 
   React.useEffect(() => {
@@ -53,6 +54,7 @@ export default function RagasScoresPanel({ trace, lastAnswer = '' }: RagasScores
   const runEvaluation = async () => {
     if (!customQuery.trim() || !customAnswer.trim()) return;
     setLoading(true);
+    setError(null);
     try {
       const res = await fetch('/api/ragas/evaluate', {
         method: 'POST',
@@ -65,8 +67,10 @@ export default function RagasScoresPanel({ trace, lastAnswer = '' }: RagasScores
       });
       const data = await res.json();
       if (data.success) setScores(data.scores);
+      else setError(data.error);
     } catch (err) {
       console.error(err);
+      setError('Could not reach the server.');
     } finally {
       setLoading(false);
     }
@@ -78,19 +82,19 @@ export default function RagasScoresPanel({ trace, lastAnswer = '' }: RagasScores
         <CardHeader>
           <CardTitle className="text-sm font-bold">RAGAS-Lite Quality Scores</CardTitle>
           <CardDescription className="text-xs">
-            Real-time Faithfulness, Answer Relevance, and Retrieval Recall
+            An LLM judge rates faithfulness, answer relevance and retrieval recall
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {scores ? (
             <>
-              <ScoreBar label="Faithfulness" value={scores.faithfulness} icon={Shield} color="text-emerald-400" />
+              <ScoreBar label="Faithfulness" value={scores.faithfulness} icon={Shield} color="text-emerald-700" />
               <ScoreBar label="Answer Relevance" value={scores.answerRelevance} icon={Target} color="text-primary" />
-              <ScoreBar label="Retrieval Recall" value={scores.retrievalRecall} icon={Search} color="text-violet-400" />
+              <ScoreBar label="Retrieval Recall" value={scores.retrievalRecall} icon={Search} color="text-violet-700" />
             </>
           ) : (
             <p className="py-8 text-center text-xs text-muted-foreground">
-              Scores appear automatically after each chat response, or run manual evaluation →
+              Ask a question in Chat, then run the evaluation to score that answer.
             </p>
           )}
         </CardContent>
@@ -114,6 +118,7 @@ export default function RagasScoresPanel({ trace, lastAnswer = '' }: RagasScores
             placeholder="Generated answer…"
             className="min-h-[100px] text-xs"
           />
+          {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
           <Button
             onClick={runEvaluation}
             disabled={loading}

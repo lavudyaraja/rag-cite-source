@@ -15,6 +15,8 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-highlight: var(--highlight);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -28,6 +30,13 @@
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
   
+  --animate-cell-ripple: cell-ripple var(--duration, 200ms) ease-out none 1 var(--delay, 0ms);
+  @keyframes cell-ripple {
+    0% { opacity: 0.4; }
+    50% { opacity: 0.9; background-color: var(--highlight); }
+    100% { opacity: 0.4; }
+  }
+
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -37,43 +46,48 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Light theme. Every page reads its colours from these tokens. */
 :root {
-  /* InsightRAG — aligned with landing / auth */
-  --background: #08080C;
-  --foreground: #EEEEF2;
+  color-scheme: light;
 
-  --card: #0F0F16;
-  --card-foreground: #EEEEF2;
+  --background: #FFFFFF;
+  --foreground: #18181B;
 
-  --popover: #0F0F16;
-  --popover-foreground: #EEEEF2;
+  --card: #FFFFFF;
+  --card-foreground: #18181B;
 
-  --primary: #E6990A;
-  --primary-foreground: #08080C;
+  --popover: #FFFFFF;
+  --popover-foreground: #18181B;
 
-  --secondary: #111120;
-  --secondary-foreground: #EEEEF2;
+  --primary: #B45309;
+  --primary-foreground: #FFFFFF;
 
-  --muted: #111120;
-  --muted-foreground: #7A7A96;
+  --secondary: #F5F5F6;
+  --secondary-foreground: #18181B;
 
-  --accent: #1C1200;
-  --accent-foreground: #E6990A;
+  --muted: #F5F5F6;
+  --muted-foreground: #5B5B66;
 
-  --destructive: #ef4444;
-  --destructive-foreground: #EEEEF2;
+  --accent: #FFF6E9;
+  --accent-foreground: #B45309;
 
-  --border: #1C1C28;
-  --input: #1C1C28;
-  --ring: #E6990A;
+  --success: #15803D;
+  --highlight: #FFE58A;
+
+  --destructive: #DC2626;
+  --destructive-foreground: #FFFFFF;
+
+  --border: #E4E4E7;
+  --input: #D4D4D8;
+  --ring: #B45309;
 
   --radius: 0.75rem;
 
-  --chart-1: #E6990A;
+  --chart-1: #D97706;
   --chart-2: #7A5FC0;
-  --chart-3: #1DB875;
-  --chart-4: #38BDF8;
-  --chart-5: #ef4444;
+  --chart-3: #15803D;
+  --chart-4: #2A7FBF;
+  --chart-5: #DC2626;
 }
 
 @layer base {
@@ -85,6 +99,7 @@
   }
   html {
     @apply font-sans;
+    scroll-behavior: smooth;
   }
 }
 
@@ -92,7 +107,7 @@
 .glass-panel {
   background: var(--card);
   border: 1px solid var(--border);
-  box-shadow: 0 4px 24px 0 rgba(0, 0, 0, 0.25);
+  box-shadow: 0 1px 2px 0 rgba(24, 24, 27, 0.05);
 }
 
 .glass-panel-interactive {
@@ -110,18 +125,66 @@
   border-color: color-mix(in srgb, var(--primary) 50%, var(--border));
 }
 
+/* The highlighter: draws across text, like marking up a page. */
+.highlight-sweep {
+  color: inherit;
+  background: linear-gradient(var(--highlight), var(--highlight)) no-repeat 0 60% / 100% 88%;
+  border-radius: 2px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  animation: highlight-sweep 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+/* Large type: stay low enough to clear descenders on the line above. */
+.highlight-sweep-title {
+  background-position: 0 82%;
+  background-size: 100% 62%;
+  animation-delay: 350ms;
+}
+@keyframes highlight-sweep {
+  from { background-size: 0% 88%; }
+}
+
+/* A short dash that travels along a connector. Paths use pathLength=100. */
+.pipeline-pulse {
+  stroke-dasharray: 8 100;
+  stroke-dashoffset: 8;
+  animation: pipeline-pulse 2.4s linear infinite both;
+}
+@keyframes pipeline-pulse {
+  0% { stroke-dashoffset: 8; }
+  45%, 100% { stroke-dashoffset: -100; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pipeline-pulse {
+    display: none;
+  }
+}
+
+@keyframes border-beam {
+  100% { offset-distance: 100%; }
+}
+
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #08080C;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1C1C28;
+  background: #D4D4D8;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3C3C54;
+  background: #A1A1AA;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .highlight-sweep {
+    animation: none;
+  }
 }

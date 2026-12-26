@@ -2,10 +2,14 @@ import { ai, retryWithBackoff } from './gemini';
 
 export type LlmProviderId = 'gemini' | 'nvidia';
 
-const GEMINI_MODEL = process.env.GEMINI_CHAT_MODEL || 'gemini-2.5-flash';
+/** Tried in order. The second covers the first being overloaded or retired. */
+export const GEMINI_MODELS = [
+  process.env.GEMINI_CHAT_MODEL || 'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite',
+];
 const NVIDIA_URL =
   process.env.NVIDIA_API_URL || 'https://integrate.api.nvidia.com/v1/chat/completions';
-const NVIDIA_MODEL = process.env.NVIDIA_CHAT_MODEL || 'qwen/qwen3.5-397b-a17b';
+const NVIDIA_MODEL = process.env.NVIDIA_CHAT_MODEL || 'qwen/qwen4-35b-a3b';
 
 function nvidiaKey(): string {
   return process.env.NVIDIA_API_KEY || '';
@@ -13,10 +17,6 @@ function nvidiaKey(): string {
 
 function geminiKey(): string {
   return process.env.GEMINI_API_KEY || '';
-}
-
-function shouldFallbackToNvidia(_err: unknown): boolean {
-  return Boolean(nvidiaKey());
 }
 
 export interface ChatCompletionOptions {
@@ -142,13 +142,13 @@ async function generateGeminiChat({
   prompt,
   systemInstruction,
   jsonMode,
-}: ChatCompletionOptions): Promise<string> {
+}: ChatCompletionOptions, model: string): Promise<string> {
   if (!geminiKey()) throw new Error('GEMINI_API_KEY is not configured');
 
   const response = await retryWithBackoff(
     () =>
       ai.models.generateContent({
-        model: GEMINI_MODEL,
+        model,
         contents: prompt,
         config: {
           systemInstruction,
@@ -166,13 +166,13 @@ async function generateGeminiChat({
 async function* streamGeminiChat({
   prompt,
   systemInstruction,
-}: ChatCompletionOptions): AsyncGenerator<string> {
+}: ChatCompletionOptions, model: string): AsyncGenerator<string> {
   if (!geminiKey()) throw new Error('GEMINI_API_KEY is not configured');
 
   const stream = await retryWithBackoff(
     () =>
       ai.models.generateContentStream({
-        model: GEMINI_MODEL,
+        model,
         contents: prompt,
         config: { systemInstruction },
       }),
@@ -185,35 +185,57 @@ async function* streamGeminiChat({
   }
 }
 
-/** Non-streaming chat — tries Gemini, falls back to NVIDIA Qwen on quota/errors */
+/** Non-streaming chat: each Gemini model in turn, then NVIDIA if a key is set. */
 export async function generateChatCompletion(
   options: ChatCompletionOptions
 ): Promise<{ text: string; provider: LlmProviderId }> {
+  let firstError: unknown;
+  for (const model of GEMINI_MODELS) {
+    try {
+      return { text: await generateGeminiChat(options, model), provider: 'gemini' };
+    } catch (err) {
+      console.warn(`${model} failed:`, err instanceof Error ? err.message.slice(0, 200) : err);
+      firstError ??= err;
+    }
+  }
+  if (!nvidiaKey()) throw firstError;
   try {
-    const text = await generateGeminiChat(options);
-    return { text, provider: 'gemini' };
-  } catch (geminiErr) {
-    if (!shouldFallbackToNvidia(geminiErr)) throw geminiErr;
-    const text = await generateNvidiaChat(options);
-    return { text, provider: 'nvidia' };
+    return { text: await generateNvidiaChat(options), provider: 'nvidia' };
+  } catch (err) {
+    console.warn('NVIDIA fallback failed:', err instanceof Error ? err.message.slice(0, 200) : err);
+    throw firstError; // the primary failure is the one worth reporting
   }
 }
 
-/** Streaming chat — tries Gemini, falls back to NVIDIA Qwen on quota/errors */
+/** Streaming chat with the same order of models. */
 export async function* streamChatCompletion(
   options: ChatCompletionOptions
 ): AsyncGenerator<{ text: string; provider: LlmProviderId }> {
-  try {
-    for await (const text of streamGeminiChat(options)) {
-      yield { text, provider: 'gemini' };
-    }
-    return;
-  } catch (geminiErr) {
-    if (!shouldFallbackToNvidia(geminiErr)) throw geminiErr;
-    for await (const text of streamNvidiaChat(options)) {
-      yield { text, provider: 'nvidia' };
+  const attempts: { provider: LlmProviderId; stream: () => AsyncGenerator<string> }[] = [
+    ...GEMINI_MODELS.map((model) => ({
+      provider: 'gemini' as const,
+      stream: () => streamGeminiChat(options, model),
+    })),
+    ...(nvidiaKey() ? [{ provider: 'nvidia' as const, stream: () => streamNvidiaChat(options) }] : []),
+  ];
+
+  let firstError: unknown;
+  for (const { provider, stream } of attempts) {
+    let started = false;
+    try {
+      for await (const text of stream()) {
+        started = true;
+        yield { text, provider };
+      }
+      if (started) return;
+    } catch (err) {
+      // Switching models mid-answer would append a second answer to the first.
+      if (started) throw err;
+      console.warn(`${provider} stream failed:`, err instanceof Error ? err.message.slice(0, 200) : err);
+      firstError ??= err;
     }
   }
+  throw firstError ?? new Error('The model returned an empty answer');
 }
 
 export function isNvidiaFallbackAvailable(): boolean {

@@ -11,7 +11,7 @@ import {
   TableRow,
 } from './ui/table';
 import { Button } from './ui/button';
-import { RefreshCw, FileText, Eye, Info, Maximize2, PanelRightClose, Table, Image } from 'lucide-react';
+import { RefreshCw, FileText, Info, Maximize2, PanelRightClose, Table, Image } from 'lucide-react';
 import {
   extractTableFromChunkContent,
   parseMarkdownTable,
@@ -19,12 +19,15 @@ import {
   tableToMarkdown,
   type TableData,
 } from '@/lib/table-extraction';
+import { findSupportingSentence } from '@/lib/citation-match';
+import type { ActiveCitation } from '@/types/rag';
 import { repairPdfText } from '@/lib/pdf-text-repair';
 
 interface DocumentViewerProps {
-  activeDocId: string | null;
-  filename: string | null;
-  activePageNumber: number | null;
+  documentId: string;
+  filename: string;
+  /** The clicked citation: its page is opened and the supporting sentence is marked. */
+  citation: ActiveCitation | null;
   onClose?: () => void;
 }
 
@@ -45,6 +48,7 @@ interface ChunkData {
 }
 
 interface PageContentBlock {
+  chunkIndex?: number;
   content: string;
   contentType?: 'text' | 'table' | 'image_caption';
   tableMarkdown?: string;
@@ -208,7 +212,7 @@ function TableBlock({
 }) {
   return (
     <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3">
-      <div className="mb-2 flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-600">
+      <div className="mb-2 flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
         <Table className="h-3 w-3" />
         {label}
       </div>
@@ -222,7 +226,7 @@ function SectionHeading({ title }: { title: string }) {
   return (
     <h4
       className={`select-text font-semibold leading-snug text-foreground ${
-        isCaption ? 'text-[13px] text-primary' : 'text-sm uppercase tracking-wide text-primary/90'
+        isCaption ? 'text-[13px] text-primary' : 'text-sm '
       }`}
     >
       {title}
@@ -251,7 +255,7 @@ function PageFigureGallery({ docId, pageNo }: { docId: string; pageNo: number })
 
   return (
     <div className="mt-4 space-y-3 rounded-lg border border-violet-500/20 bg-violet-500/5 p-3">
-      <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-violet-600">
+      <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-violet-700">
         <Image className="h-3 w-3" />
         Figures from PDF · Page {pageNo}
       </div>
@@ -270,7 +274,23 @@ function PageFigureGallery({ docId, pageNo }: { docId: string; pageNo: number })
   );
 }
 
-function TextBlockWithTables({ content }: { content: string }) {
+/** Text with the sentence that supports the clicked citation marked. */
+function MarkedText({ text, claim }: { text: string; claim?: string }) {
+  const sentence = claim ? findSupportingSentence(text, claim) : null;
+  if (!sentence) return text;
+  const start = text.indexOf(sentence);
+  return (
+    <>
+      {text.slice(0, start)}
+      <mark key={claim} data-cited className="highlight-sweep">
+        {sentence}
+      </mark>
+      {text.slice(start + sentence.length)}
+    </>
+  );
+}
+
+function TextBlockWithTables({ content, claim }: { content: string; claim?: string }) {
   const repaired = useMemo(() => repairPdfText(content), [content]);
   const segments = useMemo(() => segmentTextWithTables(repaired), [repaired]);
   const captionMatch = repaired.match(/^((?:Table|Figure)\s+\d+:[^\n]{0,240})/i);
@@ -279,8 +299,8 @@ function TextBlockWithTables({ content }: { content: string }) {
     return (
       <div className="space-y-2">
         {captionMatch && <SectionHeading title={captionMatch[1]} />}
-        <p className="select-text whitespace-pre-wrap text-[13px] leading-[1.75] text-foreground/90">
-          {segments[0].text}
+        <p className="select-text whitespace-pre-wrap text-[15px] leading-7 text-foreground/90">
+          <MarkedText text={segments[0].text} claim={claim} />
         </p>
       </div>
     );
@@ -300,9 +320,9 @@ function TextBlockWithTables({ content }: { content: string }) {
         ) : (
           <p
             key={idx}
-            className="select-text whitespace-pre-wrap text-[13px] leading-[1.75] text-foreground/90"
+            className="select-text whitespace-pre-wrap text-[15px] leading-7 text-foreground/90"
           >
-            {segment.text}
+            <MarkedText text={segment.text} claim={claim} />
           </p>
         )
       )}
@@ -325,7 +345,12 @@ function groupChunksByPage(chunks: ChunkData[]): PageBlock[] {
       pagesMap.set(pageNo, { pageNo, contents: [], metadata: meta });
     }
     const page = pagesMap.get(pageNo)!;
-    page.contents.push(...resolveBlocksFromChunk({ ...chunk, metadata: meta }));
+    page.contents.push(
+      ...resolveBlocksFromChunk({ ...chunk, metadata: meta }).map((block) => ({
+        ...block,
+        chunkIndex: chunk.chunk_index,
+      }))
+    );
     if (meta?.header && !page.metadata?.header) {
       page.metadata = { ...page.metadata, ...meta };
     }
@@ -337,11 +362,12 @@ function groupChunksByPage(chunks: ChunkData[]): PageBlock[] {
 }
 
 export default function DocumentViewer({
-  activeDocId,
+  documentId: activeDocId,
   filename,
-  activePageNumber,
+  citation,
   onClose,
 }: DocumentViewerProps) {
+  const activePageNumber = citation?.pageNumber ?? null;
   const [chunks, setChunks] = useState<ChunkData[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -351,11 +377,6 @@ export default function DocumentViewer({
   const pages = useMemo(() => groupChunksByPage(chunks), [chunks]);
 
   useEffect(() => {
-    if (!activeDocId) {
-      setChunks([]);
-      return;
-    }
-
     const fetchContent = async () => {
       setLoading(true);
       setError(null);
@@ -384,39 +405,28 @@ export default function DocumentViewer({
 
     const timer = setTimeout(() => {
       const viewport = scrollRootRef.current;
-      const target = document.getElementById(`viewer-page-${activePageNumber}`);
+      const page = document.getElementById(`viewer-page-${activePageNumber}`);
+      const target = page?.querySelector('[data-cited]') ?? page;
       if (!viewport || !target) return;
 
       const viewportRect = viewport.getBoundingClientRect();
       const targetRect = target.getBoundingClientRect();
-      const offset = targetRect.top - viewportRect.top + viewport.scrollTop - 16;
+      const offset = targetRect.top - viewportRect.top + viewport.scrollTop - (target === page ? 16 : 96);
       viewport.scrollTo({ top: offset, behavior: 'smooth' });
     }, 150);
 
     return () => clearTimeout(timer);
-  }, [activePageNumber, pages]);
+  }, [citation, activePageNumber, pages]);
 
   const openExternalPdf = () => {
-    if (!activeDocId || !isPdf) return;
+    if (!isPdf) return;
     const hash = activePageNumber ? `#page=${activePageNumber}` : '';
     window.open(`/api/documents/file?id=${activeDocId}${hash}`, '_blank');
   };
 
-  if (!activeDocId) {
-    return (
-      <Card className="glass-panel flex h-full flex-col items-center justify-center rounded-none border-none p-6 text-center md:rounded-r-xl">
-        <Eye className="mb-3 h-12 w-12 animate-pulse text-muted-foreground/30" />
-        <h3 className="text-sm font-semibold text-muted-foreground">Document Viewer</h3>
-        <p className="mt-1.5 max-w-[280px] text-xs leading-normal text-muted-foreground/60">
-          Select or upload a source file to view all pages and trace citations.
-        </p>
-      </Card>
-    );
-  }
-
   return (
-    <Card className="glass-panel flex h-full min-h-0 flex-col gap-0 rounded-none border-none py-0 md:rounded-r-xl">
-      <CardHeader className="shrink-0 border-b border-border/40 pb-3">
+    <Card className="flex h-full min-h-0 flex-col gap-0 rounded-none border-none py-0 shadow-none ring-0">
+      <CardHeader className="shrink-0 border-b border-border pb-3 pt-3">
         <div className="flex items-center justify-between gap-2.5">
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <FileText className="h-5 w-5 shrink-0 text-primary" />
@@ -424,13 +434,13 @@ export default function DocumentViewer({
               <CardTitle className="truncate text-sm font-bold text-foreground" title={filename || ''}>
                 {filename}
               </CardTitle>
-              <CardDescription className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] font-mono">
+              <CardDescription className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
                 <span className="flex items-center gap-1">
                   <Info className="h-3 w-3 text-muted-foreground" />
                   {pages.length > 0 ? `${pages.length} page${pages.length === 1 ? '' : 's'}` : 'Layout view'}
                 </span>
                 {activePageNumber !== null && (
-                  <span className="text-primary">Citation · Page {activePageNumber}</span>
+                  <span className="text-primary">Showing page {activePageNumber}</span>
                 )}
               </CardDescription>
             </div>
@@ -453,7 +463,7 @@ export default function DocumentViewer({
                 size="icon"
                 onClick={onClose}
                 className="cursor-pointer text-muted-foreground transition-colors hover:text-primary"
-                title="Collapse viewer"
+                title="Close document" aria-label="Close document"
               >
                 <PanelRightClose className="h-4 w-4" />
               </Button>
@@ -495,17 +505,17 @@ export default function DocumentViewer({
                       id={`viewer-page-${pageNo}`}
                       className={`relative rounded-xl border transition-all duration-300 ${
                         isHighlighted
-                          ? 'border-primary/50 bg-primary/5 shadow-md shadow-primary/10'
+                          ? 'border-foreground/30 bg-card'
                           : 'border-border/40 bg-card hover:border-border/60'
                       }`}
                     >
                       {/* Page chrome */}
                       <div className="flex items-center justify-between border-b border-border/30 px-4 py-2">
-                        <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                        <span className="text-xs font-semibold text-muted-foreground">
                           Page {pageNo}
                         </span>
                         {isHighlighted && (
-                          <span className="rounded-full bg-primary/15 px-2 py-0.5 font-mono text-[9px] font-semibold text-primary">
+                          <span className="rounded bg-highlight px-2 py-0.5 text-xs font-semibold">
                             cited
                           </span>
                         )}
@@ -514,7 +524,7 @@ export default function DocumentViewer({
                       <div className="px-5 py-4">
                         {header && (
                           <div
-                            className="mb-3 truncate border-b border-border/30 pb-2 font-mono text-[10px] uppercase tracking-wider text-primary/80"
+                            className="mb-3 truncate border-b border-border/30 pb-2 text-xs text-muted-foreground"
                             title={header}
                           >
                             {header}
@@ -564,22 +574,27 @@ export default function DocumentViewer({
                               const caption = block.content.replace(/^\[Image Caption[^\]]*\]\s*/i, '');
                               return wrap(
                                 <div className="rounded-lg border border-violet-500/20 bg-violet-500/5 p-3">
-                                  <div className="mb-2 flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-violet-600">
+                                  <div className="mb-2 flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-violet-700">
                                     <Image className="h-3 w-3" />
                                     Figure Caption
                                   </div>
-                                  <p className="select-text text-[13px] leading-[1.75] text-foreground/90">
+                                  <p className="select-text text-[15px] leading-7 text-foreground/90">
                                     {caption}
                                   </p>
                                 </div>
                               );
                             }
 
-                            return wrap(<TextBlockWithTables content={block.content} />);
+                            return wrap(
+                              <TextBlockWithTables
+                                content={block.content}
+                                claim={block.chunkIndex === citation?.chunkIndex ? citation?.claim : undefined}
+                              />
+                            );
                           })}
                         </div>
 
-                        {isPdf && activeDocId && (
+                        {isPdf && (
                           <PageFigureGallery docId={activeDocId} pageNo={pageNo} />
                         )}
 

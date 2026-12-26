@@ -1,5 +1,7 @@
 import fs from 'fs';
 import { NextResponse } from 'next/server';
+import { getCurrentUser, unauthorized } from '@/lib/auth';
+import { canReadDocument } from '@/lib/document-access';
 import { listDocumentImageIndices, resolveDocumentImagePath } from '@/lib/document-assets';
 
 export const dynamic = 'force-dynamic';
@@ -11,6 +13,9 @@ export const runtime = 'nodejs';
  */
 export async function GET(request: Request) {
   try {
+    const user = await getCurrentUser();
+    if (!user) return unauthorized();
+
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
     const page = parseInt(searchParams.get('page') || '1', 10);
@@ -19,6 +24,10 @@ export async function GET(request: Request) {
 
     if (!id) {
       return NextResponse.json({ success: false, error: 'Document ID is required' }, { status: 400 });
+    }
+
+    if (!(await canReadDocument(user.id, id))) {
+      return NextResponse.json({ success: false, error: 'Document not found' }, { status: 404 });
     }
 
     if (listMode) {
@@ -53,7 +62,7 @@ export async function GET(request: Request) {
     return new Response(buffer, {
       headers: {
         'Content-Type': contentType,
-        'Cache-Control': 'public, max-age=31536000, immutable',
+        'Cache-Control': 'private, max-age=3600',
       },
     });
   } catch (error: unknown) {

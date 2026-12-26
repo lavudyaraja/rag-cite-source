@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getCurrentUser, unauthorized } from '@/lib/auth';
 import {
   listChatSessions,
   upsertChatSession,
@@ -10,7 +11,9 @@ export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
-    const sessions = await listChatSessions();
+    const user = await getCurrentUser();
+    if (!user) return unauthorized();
+    const sessions = await listChatSessions(user.id);
     return NextResponse.json({ success: true, sessions });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Failed to load sessions';
@@ -20,11 +23,16 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const user = await getCurrentUser();
+    if (!user) return unauthorized();
     const session = (await request.json()) as ChatSession;
     if (!session?.id) {
       return NextResponse.json({ success: false, error: 'Session id is required' }, { status: 400 });
     }
-    const saved = await upsertChatSession(session);
+    const saved = await upsertChatSession(user.id, session);
+    if (!saved) {
+      return NextResponse.json({ success: false, error: 'Chat not found' }, { status: 404 });
+    }
     return NextResponse.json({ success: true, session: saved });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Failed to save session';
@@ -34,12 +42,14 @@ export async function POST(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
+    const user = await getCurrentUser();
+    if (!user) return unauthorized();
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
     if (!id) {
       return NextResponse.json({ success: false, error: 'id is required' }, { status: 400 });
     }
-    await deleteChatSession(id);
+    await deleteChatSession(user.id, id);
     return NextResponse.json({ success: true });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'Failed to delete session';

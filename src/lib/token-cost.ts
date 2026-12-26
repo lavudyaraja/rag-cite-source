@@ -6,9 +6,9 @@ export function estimateTokens(text: string): number {
   return Math.ceil(text.length / 4);
 }
 
-/** Gemini 2.5 Flash pricing (approximate, per 1M tokens) */
-const GEMINI_FLASH_INPUT_PER_M = 0.15;
-const GEMINI_FLASH_OUTPUT_PER_M = 0.6;
+/** Gemini 3.5 Flash-Lite paid-tier prices in USD per 1M tokens (December 2026) */
+const GEMINI_FLASH_INPUT_PER_M = 0.3;
+const GEMINI_FLASH_OUTPUT_PER_M = 2.5;
 const GEMINI_EMBED_PER_M = 0.01;
 
 export function calculateTokenUsage(

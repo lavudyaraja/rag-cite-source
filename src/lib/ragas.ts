@@ -70,13 +70,8 @@ ${answer}
 
 Return ONLY a JSON object: {"faithfulness": 0.0, "answerRelevance": 0.0, "retrievalRecall": 0.0}`;
 
-  try {
-    const { text } = await generateChatCompletion({ prompt, jsonMode: true });
-    const scores = extractScores(text);
-    if (scores) return scores;
-  } catch {
-    // Quota or API errors — fail silently
-  }
-
-  return { faithfulness: 0, answerRelevance: 0, retrievalRecall: 0 };
+  const { text } = await generateChatCompletion({ prompt, jsonMode: true });
+  const scores = extractScores(text);
+  if (!scores) throw new Error('The evaluator did not return valid scores. Please try again.');
+  return scores;
 }

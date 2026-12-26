@@ -1,6 +1,8 @@
 import { generateChatCompletion } from './llm-provider';
 
 export interface DocumentCatalog {
+  /** Questions this document can answer, shown as chat suggestions. */
+  questions: string[];
   summary: string;
   tags: string[];
 }
@@ -47,6 +49,7 @@ export async function generateDocumentCatalog(
   if (!hasLlm || sampleTexts.length === 0) {
     return {
       summary: `Document: ${filename}`,
+      questions: [],
       tags: [filename.split('.').pop()?.toLowerCase() || 'document'],
     };
   }
@@ -67,9 +70,10 @@ ${sample}
 
 Return ONLY a JSON object with:
 - "summary": 1-2 sentence description of the document's topic and purpose
+- "questions": array of 3 short questions a reader would ask that this excerpt answers, in the document's language
 - "tags": array of 3-8 lowercase topic tags for filtering (e.g. "machine-learning", "finance", "legal")
 
-Example: {"summary": "...", "tags": ["research", "nlp"]}`,
+Example: {"summary": "...", "questions": ["...", "...", "..."], "tags": ["research", "nlp"]}`,
       jsonMode: true,
     });
 
@@ -82,14 +86,20 @@ Example: {"summary": "...", "tags": ["research", "nlp"]}`,
       ? parsed.tags.filter((t): t is string => typeof t === 'string').slice(0, 8)
       : [];
 
+    const questions = Array.isArray(parsed?.questions)
+      ? parsed.questions.filter((q): q is string => typeof q === 'string' && q.trim() !== '').slice(0, 3)
+      : [];
+
     return {
       summary,
+      questions,
       tags: tags.length > 0 ? tags : [filename.split('.').pop()?.toLowerCase() || 'document'],
     };
   } catch (error) {
     console.error('Document catalog generation failed:', error);
     return {
       summary: `Document: ${filename}`,
+      questions: [],
       tags: [filename.split('.').pop()?.toLowerCase() || 'document'],
     };
   }

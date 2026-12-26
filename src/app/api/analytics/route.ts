@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
 import { sql } from '@/lib/db';
-import { initQueryLogsTable } from '@/lib/analytics';
+import { getCurrentUser, unauthorized } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
-    // Ensure the logs table exists
-    await initQueryLogsTable();
+    const user = await getCurrentUser();
+    if (!user) return unauthorized();
 
     // 1. Fetch overall KPIs from query_logs
     const kpiResult = await sql`
@@ -17,7 +17,7 @@ export async function GET() {
         ROUND(COALESCE(AVG(embedding_time_ms), 0))::integer as avg_embedding,
         ROUND(COALESCE(AVG(db_time_ms), 0))::integer as avg_db,
         ROUND(COALESCE(AVG(total_chunks), 0), 1)::float as avg_chunks
-      FROM query_logs
+      FROM query_logs WHERE user_id = ${user.id}
     `;
     const kpis = kpiResult[0] || {
       total_queries: 0,
@@ -32,7 +32,7 @@ export async function GET() {
       SELECT 
         COUNT(*)::integer as total_documents,
         SUM(COALESCE(chunk_count, 0))::integer as total_chunks
-      FROM documents
+      FROM documents WHERE user_id = ${user.id} OR user_id IS NULL
     `;
     const docStats = docResult[0] || {
       total_documents: 0,
@@ -42,7 +42,7 @@ export async function GET() {
     // 3. Fetch recent queries for the list (last 15)
     const recentQueries = await sql`
       SELECT id, query, latency_ms, embedding_time_ms, db_time_ms, total_chunks, created_at
-      FROM query_logs
+      FROM query_logs WHERE user_id = ${user.id}
       ORDER BY created_at DESC
       LIMIT 15
     `;
@@ -52,7 +52,7 @@ export async function GET() {
       SELECT id, query, latency_ms, embedding_time_ms, db_time_ms, total_chunks, created_at
       FROM (
         SELECT id, query, latency_ms, embedding_time_ms, db_time_ms, total_chunks, created_at
-        FROM query_logs
+        FROM query_logs WHERE user_id = ${user.id}
         ORDER BY created_at DESC
         LIMIT 30
       ) sub

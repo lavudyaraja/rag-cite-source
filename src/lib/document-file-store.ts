@@ -154,3 +154,16 @@ export async function loadDocumentFile(docId: string): Promise<{
     contentType: contentTypeForExtension(extension),
   };
 }
+
+/** Removes the cached file and extracted images of a deleted document. */
+export function deleteDocumentFiles(docId: string): void {
+  try {
+    const root = getUploadsRoot();
+    fs.rmSync(path.join(root, docId), { recursive: true, force: true });
+    for (const ext of KNOWN_EXTENSIONS) {
+      fs.rmSync(path.join(root, `${docId}.${ext}`), { force: true });
+    }
+  } catch (err) {
+    console.warn('Failed to delete cached document files:', err);
+  }
+}

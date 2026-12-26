@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getCurrentUser, unauthorized } from '@/lib/auth';
 import { runHybridRetrieval } from '@/lib/retrieval';
 import { logQueryMetrics } from '@/lib/analytics';
 
@@ -6,6 +7,9 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
   try {
+    const user = await getCurrentUser();
+    if (!user) return unauthorized();
+
     const { query, documentIds, topK = 10, rrfConstant = 60 } = await request.json();
 
     if (!query?.trim()) {
@@ -13,6 +17,7 @@ export async function POST(request: Request) {
     }
 
     const result = await runHybridRetrieval({
+      userId: user.id,
       query: query.trim(),
       documentIds,
       topK,
@@ -20,6 +25,7 @@ export async function POST(request: Request) {
     });
 
     logQueryMetrics({
+      userId: user.id,
       query: `[dry-run] ${query.trim()}`,
       latencyMs: result.totalLatencyMs,
       embeddingTimeMs: result.embeddingTimeMs,

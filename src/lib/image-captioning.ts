@@ -1,4 +1,5 @@
 import { ai, retryWithBackoff } from './gemini';
+import { GEMINI_MODELS } from './llm-provider';
 
 const MAX_IMAGES_PER_DOCUMENT = 100;
 const CAPTION_CONCURRENCY = 4;
@@ -53,7 +54,7 @@ export async function captionImage(
   try {
     const response = await retryWithBackoff(() =>
       ai.models.generateContent({
-        model: 'gemini-2.5-flash',
+        model: GEMINI_MODELS[0],
         contents: [
           {
             inlineData: {

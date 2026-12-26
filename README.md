@@ -1,46 +1,36 @@
-# PdfParseRag
+# CiteLens
 
-**PdfParseRag** is a production-style Retrieval-Augmented Generation (RAG) platform built with **Next.js**, **Neon PostgreSQL (pgvector)**, and **hybrid search**. Upload PDFs and other documents, parse them with layout-aware extraction, index chunks with vector + full-text search, and chat with **traceable citations** and a full **analytics developer dashboard**.
+Ask questions about your documents and check every answer against the page it came from.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/lavudyaraja/Rag-citation-source)
+CiteLens is a Retrieval-Augmented Generation (RAG) app built with **Next.js 16**, **Neon PostgreSQL (pgvector)** and **Gemini**. The product name lives in `src/lib/brand.ts`.
 
 ---
 
 ## Features
 
-### Document processing
-- Multi-format ingestion: **PDF, DOCX, TXT, Markdown, CSV, JSON**
-- Layout-aware PDF parsing (pages, headers, footers)
-- Structured table extraction → Markdown
-- Multimodal image captioning (Gemini Vision)
-- Semantic + parent-child chunking
-- Incremental re-indexing on file updates
-- Auto cataloging (summary + tags)
+### Workspace
+- Email and password accounts with server-side sessions, plus guest workspaces that are deleted after 7 days
+- Private documents, chats, collections and bookmarks for each user
+- Upload by drag and drop: **PDF, DOCX, TXT, Markdown, CSV, JSON**
+- Chat with streaming answers, suggested questions, follow-ups and saved history
+- Click a citation to open its page with the closest matching sentence highlighted
+- Export chats and results to Word, PDF or CSV
+
+### AI tools
+- Summarizer, document comparison, mind maps and data extraction
+- Study mode: flashcards, quizzes and exam notes
+- Results in English, Telugu or Hindi, each with page references
 
 ### Retrieval
-- **Gemini** embeddings (768d) + **Postgres GIN** full-text search
-- **Reciprocal Rank Fusion (RRF)** in application layer
-- Metadata filtering, synonym matching, stopword control
-- Multi-document target search scope
+- 768-dimension **Gemini** embeddings with exact cosine ranking over the user's own chunks
+- PostgreSQL full-text search (GIN index)
+- **Reciprocal Rank Fusion (RRF)** of both rankings
+- Parent-child chunks: search on small chunks, answer from the full section
+- Optional LLM query expansion
 
-### Chat & citations
-- Real-time **SSE token streaming**
-- Clickable `[Source N]` citations
-- Interactive **page viewer** for cited chunks
-- Multi-session chat history (Neon DB + local fallback)
-- Resizable slide-over panels (History, Trace, Viewer, Documents)
-
-### Analytics dashboard
-- Visual pipeline trace
-- Latency breakdown charts
-- RRF rank fusion heatmap
-- RAGAS-Lite quality scores
-- Token & cost calculator
-- RAG dry-run tester (retrieval only)
-
-### LLM providers
-- **Primary:** Google Gemini 2.5 Flash
-- **Fallback:** NVIDIA Qwen (`qwen/qwen3.5-397b-a17b`) when Gemini fails or quota is exceeded
+### Developer tools
+- Pipeline graph, latency breakdown, rank fusion heatmap
+- LLM-judged answer scoring, token and cost estimate, retrieval dry run
 
 ---
 
@@ -48,12 +38,12 @@
 
 | Layer | Technology |
 |--------|------------|
-| Framework | Next.js 16 (App Router) |
-| UI | React 19, Tailwind CSS 4, shadcn/ui, Recharts |
+| Framework | Next.js 16 (App Router), React 19 |
+| UI | Tailwind CSS 4, shadcn/ui, Motion, Recharts; effects from Aceternity UI and Vengeance UI |
 | Database | Neon Serverless PostgreSQL + pgvector |
-| Embeddings | Gemini Embedding 2 |
-| Chat | Gemini 2.5 Flash → NVIDIA Qwen fallback |
-| PDF parsing | pdf-parse, mammoth |
+| Embeddings | `gemini-embedding-2` |
+| Chat | `gemini-3.5-flash-lite`, then `gemini-3.1-flash-lite`, then NVIDIA if a key is set |
+| Parsing | unpdf, pdf-parse, mammoth |
 
 ---
 
@@ -62,7 +52,7 @@
 - **Node.js** 20+
 - **Neon** PostgreSQL database with `pgvector` extension
 - **Gemini API key** ([Google AI Studio](https://aistudio.google.com/))
-- *(Optional)* **NVIDIA API key** for Qwen fallback ([NVIDIA Build](https://build.nvidia.com/))
+- *(Optional)* **NVIDIA API key** for a second chat provider ([NVIDIA Build](https://build.nvidia.com/))
 
 ---
 
@@ -79,8 +69,9 @@ cp .env.example .env.local
 | `DATABASE_URL` | Yes | Neon PostgreSQL connection string |
 | `GEMINI_API_KEY` | Yes* | Google Gemini API key |
 | `NVIDIA_API_KEY` | No | NVIDIA API key (chat fallback) |
-| `NVIDIA_CHAT_MODEL` | No | Default: `qwen/qwen3.5-397b-a17b` |
+| `NVIDIA_CHAT_MODEL` | No | Default: `qwen/qwen4-35b-a3b` |
 | `NVIDIA_API_URL` | No | Default: `https://integrate.api.nvidia.com/v1/chat/completions` |
+| `GEMINI_CHAT_MODEL` | No | Default: `gemini-3.5-flash-lite` |
 | `ENABLE_QUERY_EXPANSION` | No | Set `true` to enable LLM query expansion (uses extra API calls) |
 
 \* Embeddings require Gemini. Chat can fall back to NVIDIA if Gemini quota is exceeded.
@@ -112,7 +103,7 @@ npm start
 
 ## Database setup
 
-PdfParseRag creates tables automatically on first use (`documents`, `document_chunks`, `chat_sessions`, `query_logs`, etc.).
+Tables are created and upgraded automatically on first use. See `src/lib/db-schema.ts`.
 
 Ensure your Neon project has the **pgvector** extension:
 
@@ -125,13 +116,13 @@ CREATE EXTENSION IF NOT EXISTS vector;
 ## Project structure
 
 ```
-pdf-parse-rag/
+rag-cite-source/
 ├── src/
 │   ├── app/
 │   │   ├── api/          # REST + SSE routes (query, upload, documents, chat)
 │   │   ├── auth/         # Sign in / sign up
-│   │   ├── dashboard/    # Chat, documents, analytics
-│   │   └── landing/      # Marketing pages
+│   │   ├── dashboard/    # Workspace, AI tools, analytics
+│   │   └── landing/      # Landing page
 │   ├── components/       # UI + chat + analytics components
 │   ├── lib/              # Parser, retrieval, Gemini, LLM provider, DB
 │   └── types/
@@ -148,7 +139,7 @@ pdf-parse-rag/
 
 1. Push this repo to GitHub (see below).
 2. Go to [vercel.com/new](https://vercel.com/new).
-3. Import **lavudyaraja/Rag-citation-source**.
+3. Import **lavudyaraja/rag-cite-source**.
 4. Add environment variables from `.env.example`.
 5. Deploy.
 
@@ -165,28 +156,35 @@ Set the same environment variables in the Vercel project **Settings → Environm
 ### Vercel notes
 
 - `DATABASE_URL` must be reachable from Vercel serverless functions.
-- File uploads are stored under `public/uploads/` locally; for production consider **Vercel Blob** or **S3** (current setup works for demos on Vercel with ephemeral filesystem limitations).
+- Original files are stored in the database and cached in `.uploads/` (the temp folder on Vercel). Extracted figures are only cached, so on Vercel they disappear when the function restarts.
 - Increase function timeout in `vercel.json` if large PDF parsing times out (Pro plan).
 
 ---
 
 ## API overview
 
+All endpoints except `/api/auth/*` need a signed-in session.
+
 | Endpoint | Method | Description |
 |----------|--------|-------------|
-| `/api/upload` | POST | Upload & index document |
-| `/api/documents` | GET/DELETE | List / delete documents |
-| `/api/query` | POST | RAG query (SSE stream) |
-| `/api/retrieval/dry-run` | POST | Retrieval without LLM |
-| `/api/chat/sessions` | GET/POST/DELETE | Chat history in Neon |
-| `/api/analytics` | GET | Query latency KPIs |
+| `/api/auth/{register,login,guest,logout}` | POST | Start or end a session |
+| `/api/auth/account` | PATCH | Change name or password |
+| `/api/upload` | POST | Upload and index a document |
+| `/api/documents` | GET/DELETE | List or delete documents |
+| `/api/documents/sample` | POST | Add the sample PDF to the library |
+| `/api/query` | POST | RAG answer (SSE stream) |
+| `/api/tools` | POST | Summary, study set, mind map, extraction, comparison |
+| `/api/collections`, `/api/bookmarks` | GET/POST/DELETE | Saved groups and answers |
+| `/api/chat/sessions` | GET/POST/DELETE | Chat history |
+| `/api/retrieval/dry-run` | POST | Retrieval without an answer |
+| `/api/analytics`, `/api/health` | GET | Latency figures and service status |
 
 ---
 
 ## GitHub
 
 ```bash
-git remote add origin https://github.com/lavudyaraja/Rag-citation-source.git
+git remote add origin https://github.com/lavudyaraja/rag-cite-source.git
 git branch -M main
 git push -u origin main
 ```
@@ -195,7 +193,7 @@ git push -u origin main
 
 ## License
 
-MIT — see repository for details.
+MIT
 
 ---
 

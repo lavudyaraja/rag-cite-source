@@ -1,10 +1,14 @@
 import { NextResponse } from 'next/server';
+import { getCurrentUser, unauthorized } from '@/lib/auth';
 import { evaluateRagas } from '@/lib/ragas';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
   try {
+    const user = await getCurrentUser();
+    if (!user) return unauthorized();
+
     const { query, answer, contextChunks } = await request.json();
 
     if (!query || !answer) {

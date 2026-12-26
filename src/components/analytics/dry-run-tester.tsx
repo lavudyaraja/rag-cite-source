@@ -7,7 +7,7 @@ import { Textarea } from '../ui/textarea';
 import { ScrollArea } from '../ui/scroll-area';
 import { FlaskConical, Search, Clock, Database } from 'lucide-react';
 import DocumentTargetSelector from '../chat/document-target-selector';
-import type { Document } from '../document-panel';
+import type { Document } from '@/types/rag';
 import type { RagTrace } from '@/types/rag';
 
 interface DryRunTesterProps {
@@ -70,10 +70,11 @@ export default function DryRunTester({ documents, onTraceReceived }: DryRunTeste
           />
 
           <DocumentTargetSelector
+            legend="Choose what to search."
+            allowAll
             documents={documents}
             selectedIds={selectedDocIds}
             onSelectionChange={setSelectedDocIds}
-            compact
           />
 
           <Button

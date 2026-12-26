@@ -1,22 +1,5 @@
 import type { ChatSession } from '@/types/rag';
 
-const STORAGE_KEY = 'insightrag:chat-sessions';
-
-export function loadSessions(): ChatSession[] {
-  if (typeof window === 'undefined') return [];
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as ChatSession[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-export function saveSessions(sessions: ChatSession[]): void {
-  if (typeof window === 'undefined') return;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
-}
-
 export function createSession(title?: string): ChatSession {
   const now = new Date().toISOString();
   return {
@@ -61,13 +44,12 @@ export function deriveSessionTitle(messages: { role: string; text: string }[]): 
   return text.length > 40 ? text.slice(0, 40) + '…' : text;
 }
 
-/** Load sessions from Neon DB, falling back to localStorage */
+/** Load the signed-in user's sessions, or null if the request fails */
 export async function fetchSessionsFromDb(): Promise<ChatSession[] | null> {
   try {
     const res = await fetch('/api/chat/sessions');
     const data = await res.json();
     if (data.success && Array.isArray(data.sessions)) {
-      saveSessions(data.sessions);
       return data.sessions as ChatSession[];
     }
   } catch {
@@ -85,7 +67,7 @@ export async function saveSessionToDb(session: ChatSession): Promise<void> {
       body: JSON.stringify(session),
     });
   } catch {
-    // keep localStorage copy as fallback
+    // the next message saves the whole session again
   }
 }
 

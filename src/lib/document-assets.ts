@@ -1,9 +1,13 @@
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import type { ExtractedImage } from './image-captioning';
 
+/** Kept outside public/, so files are only reachable through the API's access checks. */
 export function getUploadsRoot(): string {
-  return path.join(process.cwd(), 'public', 'uploads');
+  // Vercel's file system is read-only apart from the temp folder.
+  if (process.env.VERCEL) return path.join(os.tmpdir(), 'uploads');
+  return path.join(process.cwd(), '.uploads');
 }
 
 export function mimeToExtension(mimeType: string): string {
@@ -15,7 +19,7 @@ export function mimeToExtension(mimeType: string): string {
 }
 
 /**
- * Persists extracted PDF images under public/uploads/{docId}/images/.
+ * Persists extracted PDF images under the uploads folder, in {docId}/images/.
  */
 export function saveDocumentImages(docId: string, images: ExtractedImage[]): number {
   if (images.length === 0) return 0;

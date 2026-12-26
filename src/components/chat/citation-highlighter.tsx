@@ -4,71 +4,55 @@ import React from 'react';
 
 interface CitationHighlighterProps {
   text: string;
-  onCitationClick: (sourceIndex: number) => void;
-  highlightTerms?: string[];
+  /** Receives the zero-based source index and the sentence the citation supports. */
+  onCitationClick: (sourceIndex: number, claim: string) => void;
 }
 
-export default function CitationHighlighter({
-  text,
-  onCitationClick,
-  highlightTerms = [],
-}: CitationHighlighterProps) {
-  if (!text) {
-    return <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-primary" />;
-  }
+/** Renders an answer with bold text, bullets and clickable [Source N] citations. */
+export default function CitationHighlighter({ text, onCitationClick }: CitationHighlighterProps) {
+  // Models often group citations as [Source 1, Source 2]; split them into one button each.
+  const normalized = text
+    .replace(/\[Source \d+(?:\s*,\s*(?:Source )?\d+)+\]/g, (group) =>
+      (group.match(/\d+/g) ?? []).map((n) => `[Source ${n}]`).join(' ')
+    )
+    .replace(/^(\s*)[*-] /gm, '$1• ')
+    .replace(/^#{1,6} +(.+)$/gm, (_, title: string) => `**${title.replace(/\*\*/g, '')}**`);
 
-  const parts = text.split(/(\[Source \d+\])/g);
+  const parts = normalized.split(/(\[Source \d+\]|\*\*[^*\n]+\*\*)/g);
+
+  /** The sentence that ends at this citation. */
+  const claimBefore = (index: number) => {
+    const before = parts
+      .slice(0, index)
+      .join('')
+      .replace(/\*\*/g, '')
+      .replace(/(\s*\[Source \d+\])+\s*$/, '');
+    const line = before.slice(before.lastIndexOf('\n') + 1).replace(/\[Source \d+\][.,;]?/g, '. ');
+    return line.trim().split(/(?<=[.!?])\s+/).pop() ?? '';
+  };
 
   return (
-    <>
+    <span className="whitespace-pre-wrap">
       {parts.map((part, idx) => {
-        const match = part.match(/\[Source (\d+)\]/);
-        if (match) {
-          const sourceIndex = parseInt(match[1], 10) - 1;
+        const citation = part.match(/^\[Source (\d+)\]$/);
+        if (citation) {
           return (
             <button
               key={idx}
               type="button"
-              onClick={() => onCitationClick(sourceIndex)}
-              className="mx-1 inline-flex cursor-pointer items-center rounded border border-primary/30 bg-primary/15 px-1.5 py-0.5 align-middle font-mono text-[11px] font-semibold text-primary transition-all select-none hover:bg-primary/25 active:scale-95"
-              title="View cited source in document viewer"
+              onClick={() => onCitationClick(Number(citation[1]) - 1, claimBefore(idx))}
+              aria-label={`Open source ${citation[1]}`}
+              className="mx-0.5 inline-flex h-5.5 min-w-5.5 cursor-pointer items-center justify-center rounded-md bg-highlight px-1.5 text-xs font-bold text-foreground transition-transform hover:-translate-y-0.5"
             >
-              {part}
+              {citation[1]}
             </button>
           );
         }
-
-        if (highlightTerms.length === 0) {
-          return (
-            <span key={idx} className="whitespace-pre-wrap leading-relaxed">
-              {part}
-            </span>
-          );
+        if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+          return <strong key={idx}>{part.slice(2, -2)}</strong>;
         }
-
-        const termPattern = new RegExp(
-          `(${highlightTerms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`,
-          'gi'
-        );
-        const subParts = part.split(termPattern);
-
-        return (
-          <span key={idx} className="whitespace-pre-wrap leading-relaxed">
-            {subParts.map((sub, subIdx) =>
-              termPattern.test(sub) ? (
-                <mark
-                  key={subIdx}
-                  className="rounded bg-amber-500/25 px-0.5 text-foreground"
-                >
-                  {sub}
-                </mark>
-              ) : (
-                <span key={subIdx}>{sub}</span>
-              )
-            )}
-          </span>
-        );
+        return <React.Fragment key={idx}>{part}</React.Fragment>;
       })}
-    </>
+    </span>
   );
 }

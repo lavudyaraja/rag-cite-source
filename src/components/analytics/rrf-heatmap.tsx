@@ -10,7 +10,7 @@ interface RrfHeatmapProps {
 }
 
 function rankColor(rank: number | null, maxRank: number): string {
-  if (rank === null) return 'bg-secondary/30';
+  if (rank === null) return '#F4F4F5';
   const intensity = 1 - (rank - 1) / Math.max(maxRank - 1, 1);
   const alpha = 0.15 + intensity * 0.75;
   return `rgba(230, 153, 10, ${alpha})`;
@@ -50,7 +50,7 @@ export default function RrfHeatmap({ trace }: RrfHeatmapProps) {
             Rank 1 (best)
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-3 w-6 rounded bg-secondary/30" />
+            <span className="h-3 w-6 rounded bg-secondary" />
             Not ranked
           </span>
         </div>
@@ -96,8 +96,8 @@ export default function RrfHeatmap({ trace }: RrfHeatmapProps) {
                     </td>
                     <td className="p-2 text-center">
                       <span
-                        className="inline-block min-w-[2rem] rounded px-2 py-1 font-mono font-bold text-primary-foreground"
-                        style={{ background: `rgba(122, 95, 192, ${0.2 + fusedIntensity * 0.8})` }}
+                        className="inline-block min-w-[2rem] rounded px-2 py-1 font-mono font-bold"
+                        style={{ background: `rgba(122, 95, 192, ${0.1 + fusedIntensity * 0.4})` }}
                       >
                         {idx + 1}
                       </span>

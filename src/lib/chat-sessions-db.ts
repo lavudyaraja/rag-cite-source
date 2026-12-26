@@ -1,26 +1,6 @@
 import { sql } from './db';
 import type { ChatMessage, ChatSession } from '@/types/rag';
 
-let tableReady: Promise<void> | null = null;
-
-export async function ensureChatSessionsTable(): Promise<void> {
-  if (!tableReady) {
-    tableReady = (async () => {
-      await sql`
-        CREATE TABLE IF NOT EXISTS chat_sessions (
-          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-          title TEXT NOT NULL DEFAULT 'New conversation',
-          messages JSONB NOT NULL DEFAULT '[]'::jsonb,
-          selected_doc_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
-          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        )
-      `;
-    })();
-  }
-  return tableReady;
-}
-
 interface DbRow {
   id: string;
   title: string;
@@ -41,23 +21,26 @@ function rowToSession(row: DbRow): ChatSession {
   };
 }
 
-export async function listChatSessions(): Promise<ChatSession[]> {
-  await ensureChatSessionsTable();
+export async function listChatSessions(userId: string): Promise<ChatSession[]> {
   const rows = await sql`
     SELECT id, title, messages, selected_doc_ids, created_at, updated_at
     FROM chat_sessions
+    WHERE user_id = ${userId}
     ORDER BY updated_at DESC
     LIMIT 100
   `;
   return (rows as DbRow[]).map(rowToSession);
 }
 
-export async function upsertChatSession(session: ChatSession): Promise<ChatSession> {
-  await ensureChatSessionsTable();
+export async function upsertChatSession(
+  userId: string,
+  session: ChatSession
+): Promise<ChatSession | null> {
   const rows = await sql`
-    INSERT INTO chat_sessions (id, title, messages, selected_doc_ids, updated_at)
+    INSERT INTO chat_sessions (id, user_id, title, messages, selected_doc_ids, updated_at)
     VALUES (
       ${session.id}::uuid,
+      ${userId},
       ${session.title},
       ${JSON.stringify(session.messages)}::jsonb,
       ${JSON.stringify(session.selectedDocIds)}::jsonb,
@@ -68,12 +51,13 @@ export async function upsertChatSession(session: ChatSession): Promise<ChatSessi
       messages = EXCLUDED.messages,
       selected_doc_ids = EXCLUDED.selected_doc_ids,
       updated_at = NOW()
+    WHERE chat_sessions.user_id = ${userId}
     RETURNING id, title, messages, selected_doc_ids, created_at, updated_at
   `;
-  return rowToSession(rows[0] as DbRow);
+  // No row comes back when the id belongs to someone else.
+  return rows[0] ? rowToSession(rows[0] as DbRow) : null;
 }
 
-export async function deleteChatSession(id: string): Promise<void> {
-  await ensureChatSessionsTable();
-  await sql`DELETE FROM chat_sessions WHERE id = ${id}::uuid`;
+export async function deleteChatSession(userId: string, id: string): Promise<void> {
+  await sql`DELETE FROM chat_sessions WHERE id = ${id}::uuid AND user_id = ${userId}`;
 }

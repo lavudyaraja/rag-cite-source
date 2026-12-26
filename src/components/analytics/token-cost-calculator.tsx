@@ -17,7 +17,7 @@ export default function TokenCostCalculator({ trace }: TokenCostCalculatorProps)
     return (
       <Card className="glass-panel border-none">
         <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-          <Coins className="mb-3 h-10 w-10 text-muted-foreground/30" />
+          <Coins className="mb-3 h-10 w-10 text-muted-foreground" />
           <p className="text-sm text-muted-foreground">
             Token usage and cost estimates appear after each completed chat response.
           </p>
@@ -34,7 +34,7 @@ export default function TokenCostCalculator({ trace }: TokenCostCalculatorProps)
             <Coins className="h-4 w-4 text-primary" />
             Estimated Cost
           </CardTitle>
-          <CardDescription className="text-xs">Gemini 2.5 Flash + Embeddings</CardDescription>
+          <CardDescription className="text-xs">Estimate at Gemini 3.5 Flash-Lite paid prices</CardDescription>
         </CardHeader>
         <CardContent>
           <p className="font-mono text-3xl font-extrabold text-primary">
@@ -47,7 +47,7 @@ export default function TokenCostCalculator({ trace }: TokenCostCalculatorProps)
       <Card className="glass-panel border-none md:col-span-2">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-sm font-bold">
-            <Zap className="h-4 w-4 text-amber-500" />
+            <Zap className="h-4 w-4 text-amber-700" />
             Token Breakdown
           </CardTitle>
           <CardDescription className="text-xs">
@@ -58,7 +58,7 @@ export default function TokenCostCalculator({ trace }: TokenCostCalculatorProps)
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="rounded-lg border border-border/30 bg-card/25 p-4">
               <div className="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                <ArrowUpRight className="h-3.5 w-3.5 text-amber-500" />
+                <ArrowUpRight className="h-3.5 w-3.5 text-amber-700" />
                 Prompt + Embed
               </div>
               <p className="font-mono text-2xl font-bold text-foreground">
@@ -67,7 +67,7 @@ export default function TokenCostCalculator({ trace }: TokenCostCalculatorProps)
             </div>
             <div className="rounded-lg border border-border/30 bg-card/25 p-4">
               <div className="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                <ArrowDownRight className="h-3.5 w-3.5 text-violet-400" />
+                <ArrowDownRight className="h-3.5 w-3.5 text-violet-700" />
                 Completion
               </div>
               <p className="font-mono text-2xl font-bold text-foreground">

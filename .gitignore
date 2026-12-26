@@ -43,4 +43,5 @@ next-env.d.ts
 
 # local uploads & scratch scripts
 /public/uploads/
+/.uploads/
 scratch_test_embedding.js

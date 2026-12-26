@@ -3,7 +3,14 @@ import { getEmbeddingsBatch } from './gemini';
 import { expandQuery } from './llm-provider';
 import type { RetrievedChunk } from '@/types/rag';
 
+/** A chunk plus the wider section text that goes into the prompt. */
+export interface PromptChunk extends RetrievedChunk {
+  contextContent: string;
+}
+
 export interface RetrievalOptions {
+  /** Results are limited to this user's documents and the shared samples. */
+  userId: string;
   query: string;
   documentIds?: string[];
   topK?: number;
@@ -17,11 +24,17 @@ export interface RetrievalResult {
   dbRetrievalTimeMs: number;
   totalChunksFound: number;
   retrievedChunks: RetrievedChunk[];
-  topChunks: RetrievedChunk[];
+  topChunks: PromptChunk[];
   totalLatencyMs: number;
 }
 
+function resolveContextContent(content: string, metadata: unknown): string {
+  const parent = (metadata as { parentContent?: unknown } | null)?.parentContent;
+  return typeof parent === 'string' && parent.trim() ? parent : content;
+}
+
 export async function runHybridRetrieval({
+  userId,
   query,
   documentIds,
   topK = 5,
@@ -35,54 +48,47 @@ export async function runHybridRetrieval({
   const embeddingTime = Date.now() - embeddingStartTime;
 
   const dbStartTime = Date.now();
-  const useDocFilter = Array.isArray(documentIds) && documentIds.length > 0;
+  // null means "every document this user can read"
+  const scope = Array.isArray(documentIds) && documentIds.length > 0 ? documentIds : null;
   const retrievalPromises: Promise<Record<string, unknown>[]>[] = [];
 
   expandedQueries.forEach((expandedQuery, idx) => {
-    const vector = queryEmbeddings[idx];
-    const vectorJson = JSON.stringify(vector);
+    const vectorJson = JSON.stringify(queryEmbeddings[idx]);
 
-    const vectorPromise = useDocFilter
-      ? sql`
-          SELECT dc.id, dc.content, dc.page_number, dc.chunk_index, d.filename,
-                 (dc.embedding <=> ${vectorJson}::vector) as distance
-          FROM document_chunks dc
-          JOIN documents d ON dc.document_id = d.id
-          WHERE d.id = ANY(${documentIds})
-            AND dc.embedding IS NOT NULL
-          ORDER BY dc.embedding <=> ${vectorJson}::vector
-          LIMIT 30
-        `
-      : sql`
-          SELECT dc.id, dc.content, dc.page_number, dc.chunk_index, d.filename,
-                 (dc.embedding <=> ${vectorJson}::vector) as distance
-          FROM document_chunks dc
-          JOIN documents d ON dc.document_id = d.id
-          WHERE dc.embedding IS NOT NULL
-          ORDER BY dc.embedding <=> ${vectorJson}::vector
-          LIMIT 30
-        `;
+    // Pick the user's chunks first, then rank them exactly. Filtering after an
+    // approximate index scan could drop matches when other users have more data.
+    const vectorPromise = sql`
+      WITH readable AS MATERIALIZED (
+        SELECT dc.id, dc.document_id, dc.content, dc.page_number, dc.chunk_index, dc.metadata,
+               dc.embedding, d.filename
+        FROM document_chunks dc
+        JOIN documents d ON dc.document_id = d.id
+        WHERE (d.user_id = ${userId} OR d.user_id IS NULL)
+          AND (${scope}::uuid[] IS NULL OR d.id = ANY(${scope}::uuid[]))
+          AND dc.embedding IS NOT NULL
+      )
+      SELECT id, document_id, content, page_number, chunk_index, metadata, filename
+      FROM readable
+      ORDER BY embedding <=> ${vectorJson}::vector
+      LIMIT 30
+    `;
 
-    const textPromise = useDocFilter
-      ? sql`
-          SELECT dc.id, dc.content, dc.page_number, dc.chunk_index, d.filename,
-                 ts_rank_cd(dc.tsv, plainto_tsquery('english', ${expandedQuery})) as keyword_score
-          FROM document_chunks dc
-          JOIN documents d ON dc.document_id = d.id
-          WHERE dc.tsv @@ plainto_tsquery('english', ${expandedQuery})
-            AND d.id = ANY(${documentIds})
-          ORDER BY keyword_score DESC
-          LIMIT 30
-        `
-      : sql`
-          SELECT dc.id, dc.content, dc.page_number, dc.chunk_index, d.filename,
-                 ts_rank_cd(dc.tsv, plainto_tsquery('english', ${expandedQuery})) as keyword_score
-          FROM document_chunks dc
-          JOIN documents d ON dc.document_id = d.id
-          WHERE dc.tsv @@ plainto_tsquery('english', ${expandedQuery})
-          ORDER BY keyword_score DESC
-          LIMIT 30
-        `;
+    // Match any word of the question, and let the rank favour passages with more of them.
+    // plainto_tsquery alone requires every word, which full questions almost never meet.
+    const textPromise = sql`
+      WITH q AS (
+        SELECT replace(plainto_tsquery('english', ${expandedQuery})::text, '&', '|')::tsquery AS words
+      )
+      SELECT dc.id, dc.document_id, dc.content, dc.page_number, dc.chunk_index, dc.metadata, d.filename
+      FROM document_chunks dc
+      JOIN documents d ON dc.document_id = d.id
+      CROSS JOIN q
+      WHERE dc.tsv @@ q.words
+        AND (d.user_id = ${userId} OR d.user_id IS NULL)
+        AND (${scope}::uuid[] IS NULL OR d.id = ANY(${scope}::uuid[]))
+      ORDER BY ts_rank(dc.tsv, q.words) DESC
+      LIMIT 30
+    `;
 
     retrievalPromises.push(vectorPromise, textPromise);
   });
@@ -90,11 +96,7 @@ export async function runHybridRetrieval({
   const dbResults = await Promise.all(retrievalPromises);
   const dbTime = Date.now() - dbStartTime;
 
-  interface FusedChunk extends RetrievedChunk {
-    rrfScore: number;
-  }
-
-  const chunkMap = new Map<string, FusedChunk>();
+  const chunkMap = new Map<string, PromptChunk>();
 
   expandedQueries.forEach((expandedQuery, idx) => {
     const vectorResults = dbResults[idx * 2];
@@ -106,7 +108,9 @@ export async function runHybridRetrieval({
       if (!chunkMap.has(id)) {
         chunkMap.set(id, {
           id,
+          documentId: row.document_id as string,
           content: row.content as string,
+          contextContent: resolveContextContent(row.content as string, row.metadata),
           pageNumber: row.page_number as number,
           chunkIndex: row.chunk_index as number,
           filename: row.filename as string,
@@ -128,7 +132,9 @@ export async function runHybridRetrieval({
       if (!chunkMap.has(id)) {
         chunkMap.set(id, {
           id,
+          documentId: row.document_id as string,
           content: row.content as string,
+          contextContent: resolveContextContent(row.content as string, row.metadata),
           pageNumber: row.page_number as number,
           chunkIndex: row.chunk_index as number,
           filename: row.filename as string,
@@ -149,27 +155,22 @@ export async function runHybridRetrieval({
   let topChunks = sortedChunks.slice(0, topK);
 
   if (topChunks.length === 0) {
-    const fallbackChunks = useDocFilter
-      ? await sql`
-          SELECT dc.id, dc.content, dc.page_number, dc.chunk_index, d.filename
-          FROM document_chunks dc
-          JOIN documents d ON dc.document_id = d.id
-          WHERE d.id = ANY(${documentIds})
-          ORDER BY d.id, dc.chunk_index ASC
-          LIMIT 8
-        `
-      : await sql`
-          SELECT dc.id, dc.content, dc.page_number, dc.chunk_index, d.filename
-          FROM document_chunks dc
-          JOIN documents d ON dc.document_id = d.id
-          ORDER BY d.uploaded_at DESC, dc.chunk_index ASC
-          LIMIT 8
-        `;
+    const fallbackChunks = await sql`
+      SELECT dc.id, dc.document_id, dc.content, dc.page_number, dc.chunk_index, dc.metadata, d.filename
+      FROM document_chunks dc
+      JOIN documents d ON dc.document_id = d.id
+      WHERE (d.user_id = ${userId} OR d.user_id IS NULL)
+        AND (${scope}::uuid[] IS NULL OR d.id = ANY(${scope}::uuid[]))
+      ORDER BY d.uploaded_at DESC, dc.chunk_index ASC
+      LIMIT 8
+    `;
 
     if (fallbackChunks.length > 0) {
       topChunks = fallbackChunks.map((c: Record<string, unknown>) => ({
         id: c.id as string,
+        documentId: c.document_id as string,
         content: c.content as string,
+        contextContent: resolveContextContent(c.content as string, c.metadata),
         pageNumber: c.page_number as number,
         chunkIndex: c.chunk_index as number,
         filename: c.filename as string,
@@ -181,8 +182,9 @@ export async function runHybridRetrieval({
     }
   }
 
-  const formatChunk = (c: FusedChunk): RetrievedChunk => ({
+  const formatChunk = (c: PromptChunk): RetrievedChunk => ({
     id: c.id,
+    documentId: c.documentId,
     content: c.content,
     pageNumber: c.pageNumber,
     filename: c.filename,
@@ -202,7 +204,7 @@ export async function runHybridRetrieval({
     dbRetrievalTimeMs: dbTime,
     totalChunksFound: Math.max(sortedChunks.length, topChunks.length),
     retrievedChunks: displayChunks,
-    topChunks: topChunks.map(formatChunk),
+    topChunks,
     totalLatencyMs: Date.now() - startTime,
   };
 }

@@ -10,9 +10,9 @@ export default function PipelineTracePage() {
   return (
     <div className="flex-1 overflow-y-auto p-6 lg:p-8">
       <div className="mb-6">
-        <h2 className="text-xl font-bold tracking-tight">Visual Pipeline Trace</h2>
+        <h2 className="text-xl font-bold tracking-tight">Pipeline trace</h2>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          Step-by-step flowchart tracking query rewriting, retrieval rank changes, and prompt construction
+          How your last question became an answer. Select a step to see its data.
         </p>
       </div>
       <PipelineTraceFlow trace={trace} />

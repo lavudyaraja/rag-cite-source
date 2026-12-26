@@ -1,3 +1,5 @@
+import { getCurrentUser, unauthorized } from '@/lib/auth';
+import { canReadDocument } from '@/lib/document-access';
 import { loadDocumentFile } from '@/lib/document-file-store';
 
 export const dynamic = 'force-dynamic';
@@ -9,11 +11,18 @@ export const runtime = 'nodejs';
  */
 export async function GET(request: Request) {
   try {
+    const user = await getCurrentUser();
+    if (!user) return unauthorized();
+
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
 
     if (!id) {
       return new Response('Document ID is required', { status: 400 });
+    }
+
+    if (!(await canReadDocument(user.id, id))) {
+      return new Response('Document not found', { status: 404 });
     }
 
     const file = await loadDocumentFile(id);
@@ -27,8 +36,9 @@ export async function GET(request: Request) {
     return new Response(new Uint8Array(file.buffer), {
       headers: {
         'Content-Type': file.contentType,
-        'Content-Disposition': `inline; filename="${file.filename}"`,
+        'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(file.filename)}`,
         'Cache-Control': 'private, max-age=3600',
+        'X-Content-Type-Options': 'nosniff',
       },
     });
   } catch (error: unknown) {

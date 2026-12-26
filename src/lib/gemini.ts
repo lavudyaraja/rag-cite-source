@@ -70,15 +70,18 @@ export async function getEmbeddingsBatch(texts: string[]): Promise<number[][]> {
   const response = await retryWithBackoff(() =>
     ai.models.embedContent({
       model: 'gemini-embedding-2',
-      contents: texts,
+      // One Content per text. A plain string array is merged into a single embedding.
+      contents: texts.map((text) => ({ role: 'user', parts: [{ text }] })),
       config: {
         outputDimensionality: 768,
       },
     })
   );
 
-  if (!response.embeddings) {
-    throw new Error('No embeddings returned from Gemini API');
+  if (response.embeddings?.length !== texts.length) {
+    throw new Error(
+      `Gemini returned ${response.embeddings?.length ?? 0} embeddings for ${texts.length} texts`
+    );
   }
 
   return response.embeddings.map((emb) => {

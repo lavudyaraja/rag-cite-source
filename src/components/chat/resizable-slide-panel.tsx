@@ -118,7 +118,7 @@ export default function ResizableSlidePanel({
             )}
             title="Drag to resize"
           >
-            <GripVertical className="pointer-events-none h-4 w-4 text-muted-foreground/40" />
+            <GripVertical className="pointer-events-none h-4 w-4 text-muted-foreground" />
           </div>
         )}
 

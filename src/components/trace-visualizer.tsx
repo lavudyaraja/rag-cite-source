@@ -47,9 +47,9 @@ export default function TraceVisualizer({
   if (!trace) {
     return (
       <Card className="glass-panel h-full flex flex-col justify-center items-center text-center p-6 border-none rounded-none md:rounded-r-xl">
-        <Network className="h-12 w-12 text-muted-foreground/30 mb-3 animate-pulse" />
+        <Network className="h-12 w-12 text-muted-foreground mb-3 animate-pulse" />
         <h3 className="text-sm font-semibold text-muted-foreground">RAG Trace Inspector</h3>
-        <p className="text-xs text-muted-foreground/60 max-w-[280px] mt-1.5 leading-normal">
+        <p className="text-xs text-muted-foreground max-w-[280px] mt-1.5 leading-normal">
           Ask a question in the chat workspace. A live breakdown of retrieval, rank fusion, and response latencies will display here.
         </p>
       </Card>
@@ -71,7 +71,7 @@ export default function TraceVisualizer({
     { name: 'Pipeline Overhead', duration: overheadMs },
   ].filter((d) => d.duration > 0);
 
-  const CHART_COLORS = ['#E6990A', '#7A5FC0', '#111120'];
+  const CHART_COLORS = ['#D97706', '#7A5FC0', '#2A7FBF'];
 
   return (
     <Card className="glass-panel h-full flex flex-col border-none rounded-none md:rounded-r-xl min-h-0">
@@ -188,7 +188,7 @@ export default function TraceVisualizer({
                 {selectedChunk ? (
                   selectedChunk.content
                 ) : (
-                  <div className="text-center text-muted-foreground/50 py-6">
+                  <div className="text-center text-muted-foreground py-6">
                     Click a row in the Rank Fusion table above to inspect the document chunk text.
                   </div>
                 )}
@@ -206,12 +206,12 @@ export default function TraceVisualizer({
               {isMounted && (
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart data={latencyData} layout="vertical" margin={{ left: 20, right: 30, top: 10, bottom: 10 }}>
-                    <XAxis type="number" stroke="#7A7A96" fontSize={10} unit="ms" />
-                    <YAxis type="category" dataKey="name" stroke="#7A7A96" fontSize={9} width={100} />
+                    <XAxis type="number" stroke="#5B5B66" fontSize={10} unit="ms" />
+                    <YAxis type="category" dataKey="name" stroke="#5B5B66" fontSize={9} width={100} />
                     <Tooltip
-                      contentStyle={{ background: '#0F0F16', borderColor: '#1C1C28' }}
-                      labelStyle={{ color: '#EEEEF2', fontSize: 11 }}
-                      itemStyle={{ color: '#E6990A', fontSize: 11 }}
+                      contentStyle={{ background: '#FFFFFF', borderColor: '#E4E4E7', borderRadius: 8 }}
+                      labelStyle={{ color: '#18181B', fontSize: 11 }}
+                      itemStyle={{ color: '#B45309', fontSize: 11 }}
                       formatter={(value: any) => [`${value} ms`, 'Duration']}
                     />
                     <Bar dataKey="duration" radius={[0, 4, 4, 0]} barSize={20}>
@@ -228,12 +228,12 @@ export default function TraceVisualizer({
               <div className="p-3 border border-border/30 rounded-lg bg-card/20 flex flex-col gap-1">
                 <span className="text-muted-foreground">Embedding API Latency</span>
                 <span className="font-mono font-bold text-sm text-primary">{trace.embeddingTimeMs}ms</span>
-                <span className="text-[10px] text-muted-foreground/60">Generate 768d vectors for all expansions</span>
+                <span className="text-[10px] text-muted-foreground">Generate 768d vectors for all expansions</span>
               </div>
               <div className="p-3 border border-border/30 rounded-lg bg-card/20 flex flex-col gap-1">
                 <span className="text-muted-foreground">PostgreSQL Search Latency</span>
                 <span className="font-mono text-sm font-bold text-[#7A5FC0]">{trace.dbRetrievalTimeMs}ms</span>
-                <span className="text-[10px] text-muted-foreground/60">Parallel vector and GIN full-text index queries</span>
+                <span className="text-[10px] text-muted-foreground">Parallel vector and GIN full-text index queries</span>
               </div>
             </div>
           </TabsContent>
@@ -246,14 +246,14 @@ export default function TraceVisualizer({
             </span>
             <div className="flex-1 flex flex-col gap-3">
               <div className="p-3.5 border border-border/30 rounded-lg bg-card/40">
-                <span className="text-[10px] font-bold text-muted-foreground/60 block uppercase font-mono">Original User Query</span>
+                <span className="text-[10px] font-bold text-muted-foreground block uppercase font-mono">Original User Query</span>
                 <p className="text-sm font-semibold mt-1 text-foreground leading-relaxed">
                   "{trace.originalQuery}"
                 </p>
               </div>
 
               <div className="flex-1 flex flex-col gap-2.5">
-                <span className="text-[10px] font-bold text-muted-foreground/60 block uppercase font-mono">LLM Expanded Sub-Queries</span>
+                <span className="text-[10px] font-bold text-muted-foreground block uppercase font-mono">LLM Expanded Sub-Queries</span>
                 {trace.expandedQueries?.map((q: string, idx: number) => {
                   if (idx === 0) return null; // Skip original query in expansions
                   return (
